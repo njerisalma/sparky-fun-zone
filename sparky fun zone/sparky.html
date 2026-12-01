@@ -1,0 +1,2500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sparky Fun Zone — Homework Buddy, Arcade, Memory & Quiz Corner (Ages 8–12)</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Google Fonts: Fredoka (playful, readable headings) & Nunito (friendly UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Client-side document parsers for Word (.docx), PDF (.pdf) & PowerPoint (.pptx) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+  <style>
+    :root {
+      --font-display: 'Fredoka', sans-serif;
+      --font-body: 'Nunito', sans-serif;
+    }
+
+    body {
+      font-family: var(--font-body);
+      background-color: #f4f7ff;
+      color: #1e293b;
+      transition: background-color 0.25s ease, color 0.25s ease;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: var(--font-display);
+    }
+
+    /* Tactile chunky 3D-style buttons (Fitts' Law friendly large targets) */
+    .btn-chunky {
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease;
+      box-shadow: 0 5px 0 rgba(15, 23, 42, 0.22);
+    }
+    .btn-chunky:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 7px 0 rgba(15, 23, 42, 0.24);
+    }
+    .btn-chunky:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 rgba(15, 23, 42, 0.22);
+    }
+
+    /* WCAG 2.2 High-Contrast Accessibility Mode */
+    body.high-contrast {
+      background-color: #090d16 !important;
+      color: #ffffff !important;
+    }
+    body.high-contrast .hc-card {
+      background-color: #111827 !important;
+      color: #ffffff !important;
+      border: 3px solid #facc15 !important;
+      box-shadow: none !important;
+    }
+    body.high-contrast .hc-subcard {
+      background-color: #1f2937 !important;
+      color: #f9fafb !important;
+      border: 2px solid #38bdf8 !important;
+    }
+    body.high-contrast .hc-muted {
+      color: #e5e7eb !important;
+    }
+    body.high-contrast .hc-nav {
+      background-color: #000000 !important;
+      border-bottom: 3px solid #facc15 !important;
+    }
+
+    /* Gentle floating & pop animations */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(-1deg); }
+      50% { transform: translateY(-8px) rotate(2deg); }
+    }
+    .animate-float {
+      animation: floatSlow 3.6s ease-in-out infinite;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.85); opacity: 0; }
+      70% { transform: scale(1.04); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.07); }
+    }
+    .path-lit {
+      animation: pulseGlow 0.35s ease;
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- =====================================================================
+       1. TOP NAVIGATION, EXPLORER BADGE & ACCESSIBILITY BAR
+       ===================================================================== -->
+  <header class="hc-nav sticky top-0 z-40 bg-white/95 backdrop-blur border-b-4 border-indigo-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+
+      <!-- Brand Logo -->
+      <button onclick="switchTab('home')" class="flex items-center gap-3 text-left group focus:outline-none focus:ring-4 focus:ring-amber-400 rounded-2xl p-1">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 via-pink-500 to-indigo-600 flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform">
+          <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+          </svg>
+        </div>
+        <div>
+          <span class="font-display text-xl sm:text-2xl font-bold tracking-tight text-indigo-700 block leading-none">
+            Sparky <span class="text-pink-500">Fun Zone</span>
+          </span>
+          <span class="text-xs font-bold text-slate-500 hc-muted">Learn, Play & Quiz • Ages 8–12</span>
+        </div>
+      </button>
+
+      <!-- Kid Explorer Nickname & Avatar Badge (Zero Login / Privacy Safe) -->
+      <div class="flex items-center gap-2 bg-indigo-50 hc-subcard border-2 border-indigo-200 px-3 py-1.5 rounded-2xl">
+        <button onclick="openAvatarModal()" title="Change Kid Explorer Avatar" class="flex items-center gap-2 text-left focus:outline-none focus:ring-2 focus:ring-indigo-500 rounded-xl">
+          <span id="navAvatarEmoji" class="text-2xl bg-white rounded-xl w-9 h-9 flex items-center justify-center shadow-sm">🦄</span>
+          <div class="leading-tight">
+            <div class="text-[10px] uppercase tracking-wider font-extrabold text-indigo-600">Explorer Buddy</div>
+            <div class="text-sm font-extrabold flex items-center gap-1">
+              <span id="navNickname">Captain Nova</span>
+              <span class="text-xs text-indigo-500 underline">Edit</span>
+            </div>
+          </div>
+        </button>
+      </div>
+
+      <!-- Right Controls: Accessibility Toggles -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnContrast" onclick="toggleHighContrast()" aria-pressed="false"
+          class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border-2 border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center gap-1.5 transition">
+          <span>👁️</span>
+          <span class="hidden sm:inline">High Contrast</span>
+        </button>
+
+        <button id="btnTTS" onclick="toggleTTS()" aria-pressed="false"
+          class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border-2 border-sky-300 bg-sky-100 hover:bg-sky-200 text-sky-900 flex items-center gap-1.5 transition">
+          <span>🔊</span>
+          <span id="ttsLabel" class="hidden sm:inline">Read Aloud: OFF</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Primary Tab Navigation Bar (Oversized Fitts' Law Touch Targets) -->
+    <nav aria-label="Sparky Fun Zone Sections" class="bg-indigo-600 text-white px-3 py-2">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-2">
+        <button onclick="switchTab('home')" data-tab="home" class="tab-btn px-4 py-2 rounded-xl font-display font-semibold text-xs sm:text-sm md:text-base bg-white text-indigo-800 shadow transition flex items-center gap-1.5">
+          <span>🏠</span> Hub Home
+        </button>
+        <button onclick="switchTab('homework')" data-tab="homework" class="tab-btn px-4 py-2 rounded-xl font-display font-semibold text-xs sm:text-sm md:text-base bg-amber-400 text-slate-950 hover:bg-amber-300 shadow transition flex items-center gap-1.5">
+          <span>📚</span> Homework Buddy
+        </button>
+        <button onclick="switchTab('arcade')" data-tab="arcade" class="tab-btn px-4 py-2 rounded-xl font-display font-semibold text-xs sm:text-sm md:text-base bg-emerald-400 text-slate-950 hover:bg-emerald-300 shadow transition flex items-center gap-1.5">
+          <span>🕹️</span> Arcade Games
+        </button>
+        <button onclick="switchTab('memory')" data-tab="memory" class="tab-btn px-4 py-2 rounded-xl font-display font-semibold text-xs sm:text-sm md:text-base bg-pink-500 hover:bg-pink-400 text-white shadow transition flex items-center gap-1.5">
+          <span>🧩</span> Memory Corner
+        </button>
+        <button onclick="switchTab('quiz')" data-tab="quiz" class="tab-btn px-4 py-2 rounded-xl font-display font-semibold text-xs sm:text-sm md:text-base bg-purple-500 hover:bg-purple-400 text-white shadow transition flex items-center gap-1.5">
+          <span>🎓</span> Quiz Corner
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Toast Notification Box (Replaces browser alert()) -->
+  <div id="toastBox" role="status" aria-live="polite"
+    class="fixed bottom-5 right-5 z-50 max-w-sm transform translate-y-24 opacity-0 pointer-events-none transition-all duration-300 bg-slate-900 text-white border-4 border-amber-400 rounded-2xl p-4 shadow-2xl flex items-start gap-3">
+    <span id="toastIcon" class="text-2xl">🎉</span>
+    <div class="flex-1">
+      <div id="toastTitle" class="font-display font-bold text-amber-300 text-base">Awesome!</div>
+      <div id="toastMsg" class="text-xs sm:text-sm text-slate-100 mt-0.5">Ready to play!</div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MAIN CONTENT AREA
+       ===================================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- ===================================================================
+         VIEW 1: HUB HOME
+         =================================================================== -->
+    <section id="view-home" class="space-y-8">
+      <!-- Hero Banner -->
+      <div class="hc-card relative overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 text-white p-6 sm:p-10 shadow-xl border-4 border-indigo-300">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-8 space-y-4">
+            <div class="inline-flex flex-wrap items-center gap-2 bg-white/20 backdrop-blur px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-extrabold tracking-wide">
+              <span>🌟 SPARKY FUN ZONE</span>
+              <span>•</span>
+              <span>AGES 8–12</span>
+              <span>•</span>
+              <span>NO LOGIN NEEDED</span>
+            </div>
+            <h1 class="text-3xl sm:text-5xl font-bold leading-tight">
+              Homework Buddy, Arcade Races, Musical Memory & Custom Quizzes!
+            </h1>
+            <p class="text-base sm:text-lg text-indigo-50 max-w-2xl leading-relaxed">
+              Hey <strong class="text-amber-300 underline" id="heroNickname">Captain Nova</strong>! Get step-by-step homework help in any subject, race the clock in <strong>Math Race</strong>, light up musical tiles in <strong>PathMemory</strong>, unscramble words, or make a quiz from any topic or file!
+            </p>
+            <div class="pt-2 flex flex-wrap gap-3">
+              <button onclick="switchTab('homework')" class="btn-chunky px-5 py-3.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-display font-bold text-base sm:text-lg border-2 border-amber-600">
+                📚 Homework Buddy
+              </button>
+              <button onclick="switchTab('arcade')" class="btn-chunky px-5 py-3.5 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-display font-bold text-base sm:text-lg border-2 border-emerald-600">
+                🕹️ Arcade Games
+              </button>
+              <button onclick="switchTab('memory')" class="btn-chunky px-5 py-3.5 rounded-2xl bg-pink-500 hover:bg-pink-400 text-white font-display font-bold text-base sm:text-lg border-2 border-pink-700">
+                🧩 Memory Corner
+              </button>
+              <button onclick="switchTab('quiz')" class="btn-chunky px-5 py-3.5 rounded-2xl bg-white hover:bg-purple-50 text-purple-950 font-display font-bold text-base sm:text-lg border-2 border-purple-200">
+                🎓 Quiz Corner
+              </button>
+            </div>
+          </div>
+
+          <!-- Friendly Sparky Mascot SVG -->
+          <div class="lg:col-span-4 flex justify-center">
+            <div class="animate-float bg-white/15 backdrop-blur-md p-6 rounded-3xl border-2 border-white/30 text-center shadow-lg">
+              <svg class="w-40 h-40 mx-auto" viewBox="0 0 200 200" fill="none">
+                <rect x="45" y="45" width="110" height="75" rx="24" fill="#FFFFFF" stroke="#1E1B4B" stroke-width="5"/>
+                <rect x="60" y="62" width="80" height="36" rx="14" fill="#1E1B4B"/>
+                <circle cx="82" cy="80" r="9" fill="#F472B6"/>
+                <circle cx="118" cy="80" r="9" fill="#38BDF8"/>
+                <circle cx="85" cy="77" r="3" fill="#FFFFFF"/>
+                <circle cx="121" cy="77" r="3" fill="#FFFFFF"/>
+                <path d="M86 107 Q100 118 114 107" stroke="#F43F5E" stroke-width="5" stroke-linecap="round"/>
+                <rect x="55" y="126" width="90" height="54" rx="18" fill="#FACC15" stroke="#1E1B4B" stroke-width="5"/>
+                <text x="100" y="160" text-anchor="middle" fill="#1E1B4B" font-size="22">✨</text>
+              </svg>
+              <div class="mt-2 font-display font-bold text-amber-300 text-lg">Sparky Buddy</div>
+              <div class="text-xs text-pink-100">Always Ready to Help & Play!</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Main Zone Quick-Launch Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <button onclick="switchTab('homework')" class="hc-card btn-chunky text-left rounded-3xl bg-amber-100 border-4 border-amber-400 p-6 flex flex-col justify-between group">
+          <div>
+            <div class="w-14 h-14 rounded-2xl bg-amber-400 text-3xl flex items-center justify-center mb-3 shadow-sm group-hover:scale-110 transition-transform">📚</div>
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-950 bg-amber-200 px-2.5 py-0.5 rounded-lg">All Subjects</span>
+            <h3 class="text-2xl font-bold text-slate-900 mt-2">Homework Buddy</h3>
+            <p class="text-xs sm:text-sm text-slate-700 hc-muted mt-1.5">Step-by-step hints, clues, and mini-checks in Math, Science, English, History & more!</p>
+          </div>
+          <div class="mt-5 font-display font-bold text-amber-950 text-sm flex items-center gap-1">
+            Start Helping <span>➡️</span>
+          </div>
+        </button>
+
+        <button onclick="switchTab('arcade')" class="hc-card btn-chunky text-left rounded-3xl bg-emerald-100 border-4 border-emerald-400 p-6 flex flex-col justify-between group">
+          <div>
+            <div class="w-14 h-14 rounded-2xl bg-emerald-500 text-3xl flex items-center justify-center mb-3 shadow-sm group-hover:scale-110 transition-transform">🕹️</div>
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-950 bg-emerald-200 px-2.5 py-0.5 rounded-lg">Brainy Match, Math Race & Pops</span>
+            <h3 class="text-2xl font-bold text-slate-900 mt-2">Arcade Games</h3>
+            <p class="text-xs sm:text-sm text-slate-700 hc-muted mt-1.5">Match pairs in Brainy Match, beat the clock in Math Race, and pop Math & Science Pops!</p>
+          </div>
+          <div class="mt-5 font-display font-bold text-emerald-950 text-sm flex items-center gap-1">
+            Play Arcade <span>➡️</span>
+          </div>
+        </button>
+
+        <button onclick="switchTab('memory')" class="hc-card btn-chunky text-left rounded-3xl bg-pink-100 border-4 border-pink-400 p-6 flex flex-col justify-between group">
+          <div>
+            <div class="w-14 h-14 rounded-2xl bg-pink-500 text-3xl flex items-center justify-center mb-3 shadow-sm group-hover:scale-110 transition-transform">🧩</div>
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-pink-950 bg-pink-200 px-2.5 py-0.5 rounded-lg">Word Scramble & PathMemory</span>
+            <h3 class="text-2xl font-bold text-slate-900 mt-2">Memory Corner</h3>
+            <p class="text-xs sm:text-sm text-slate-700 hc-muted mt-1.5">Unscramble fun words and replay glowing musical tiles in PathMemory!</p>
+          </div>
+          <div class="mt-5 font-display font-bold text-pink-950 text-sm flex items-center gap-1">
+            Train Memory <span>➡️</span>
+          </div>
+        </button>
+
+        <button onclick="switchTab('quiz')" class="hc-card btn-chunky text-left rounded-3xl bg-purple-100 border-4 border-purple-400 p-6 flex flex-col justify-between group">
+          <div>
+            <div class="w-14 h-14 rounded-2xl bg-purple-500 text-3xl flex items-center justify-center mb-3 shadow-sm group-hover:scale-110 transition-transform">🎓</div>
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-purple-950 bg-purple-200 px-2.5 py-0.5 rounded-lg">Topic or File Upload</span>
+            <h3 class="text-2xl font-bold text-slate-900 mt-2">Quiz Corner</h3>
+            <p class="text-xs sm:text-sm text-slate-700 hc-muted mt-1.5">Type any topic or upload a study file to generate a custom interactive quiz!</p>
+          </div>
+          <div class="mt-5 font-display font-bold text-purple-950 text-sm flex items-center gap-1">
+            Build a Quiz <span>➡️</span>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         VIEW 2: HOMEWORK BUDDY (All-Subjects Step-by-Step Helper)
+         =================================================================== -->
+    <section id="view-homework" class="hidden space-y-6">
+      <div class="hc-card rounded-3xl bg-gradient-to-r from-amber-400 via-orange-400 to-pink-500 text-slate-950 p-6 sm:p-8 shadow-xl border-4 border-amber-300">
+        <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+          <div class="space-y-1.5">
+            <div class="inline-flex flex-wrap items-center gap-2 bg-white/85 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider text-amber-950">
+              <span>📚 Homework Buddy</span>
+              <span>•</span>
+              <span>All Subjects (Ages 8–12)</span>
+            </div>
+            <h2 class="text-3xl sm:text-4xl font-bold text-white drop-shadow-sm">Step-by-Step Homework Buddy</h2>
+            <p class="text-sm sm:text-base text-white font-semibold max-w-2xl">
+              Pick any subject, tap a quick question or type your own, read Sparky's steps (or listen with Read Aloud!), and test yourself with the mini-check!
+            </p>
+          </div>
+
+          <div class="bg-white/95 text-slate-900 rounded-2xl p-4 border-2 border-indigo-400 max-w-xs shadow">
+            <div class="text-xs font-extrabold text-indigo-700">💡 Study Tip</div>
+            <p class="text-xs text-slate-700 mt-1 leading-relaxed">
+              Sparky guides you with steps and clues so you learn how to solve it yourself—and always double-check facts with your teacher or book!
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subject Filter Pills + Quick Prompts + Custom Question Form -->
+      <div class="hc-card rounded-3xl bg-white border-4 border-indigo-200 p-5 sm:p-6 shadow-md space-y-5">
+        <div>
+          <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-700 mb-2.5">1. Choose a Subject</div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5" id="subjectPills"></div>
+        </div>
+
+        <div class="bg-indigo-50 hc-subcard rounded-2xl p-4 border-2 border-indigo-200">
+          <div class="text-xs font-extrabold text-indigo-900 mb-2">
+            ⚡ Quick Prompts for <span id="selectedSubjectLabel">Math</span>:
+          </div>
+          <div class="flex flex-wrap gap-2" id="subjectQuickPrompts"></div>
+        </div>
+
+        <form onsubmit="handleHomeworkSubmit(event)" class="flex flex-col sm:flex-row gap-3">
+          <input id="homeworkInput" type="text" placeholder="Ask any homework question (e.g., How do fractions work? Why do volcanoes erupt?)..."
+            class="flex-1 px-4 py-3.5 rounded-2xl border-2 border-slate-300 focus:border-indigo-600 focus:outline-none text-slate-900 font-bold text-sm sm:text-base" />
+          <button type="submit" class="btn-chunky px-6 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-display font-bold text-base sm:text-lg border-2 border-indigo-800 shrink-0">
+            ✨ Help Me Step-by-Step
+          </button>
+        </form>
+      </div>
+
+      <!-- Step-by-Step Buddy Output Card -->
+      <div id="homeworkTutorCard" class="hidden hc-card rounded-3xl bg-white border-4 border-amber-400 p-6 sm:p-8 shadow-xl space-y-6 animate-pop">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-amber-100 pb-4">
+          <div class="flex items-center gap-3">
+            <span id="tutorSubjectIcon" class="text-3xl bg-amber-100 w-12 h-12 rounded-2xl flex items-center justify-center">➗</span>
+            <div>
+              <span id="tutorSubjectBadge" class="text-xs font-extrabold uppercase bg-indigo-100 text-indigo-800 px-2.5 py-0.5 rounded-full">Math Buddy</span>
+              <h3 id="tutorQuestionTitle" class="text-xl sm:text-2xl font-bold text-slate-900 hc-muted mt-0.5"></h3>
+            </div>
+          </div>
+          <button onclick="readTutorAloud()" class="px-4 py-2 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-xs sm:text-sm border-2 border-sky-300">
+            🔊 Read Aloud
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="tutorStepsGrid"></div>
+
+        <div class="bg-sky-50 hc-subcard border-2 border-sky-300 rounded-2xl p-4 flex items-start gap-3">
+          <span class="text-2xl">💡</span>
+          <div>
+            <div class="text-xs font-extrabold uppercase text-sky-900">Helpful Clue</div>
+            <p id="tutorHintText" class="text-sm font-bold text-slate-800 hc-muted mt-0.5"></p>
+          </div>
+        </div>
+
+        <div class="bg-gradient-to-r from-amber-50 to-orange-50 hc-subcard border-4 border-amber-300 rounded-3xl p-5 sm:p-6 space-y-4">
+          <div>
+            <span class="px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-extrabold">🧠 QUICK PRACTICE CHECK</span>
+            <h4 id="tutorCheckQuestion" class="font-display font-bold text-lg sm:text-xl text-slate-900 mt-2"></h4>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" id="tutorCheckOptions"></div>
+          <div id="tutorCheckFeedback" class="hidden rounded-2xl p-4 font-bold text-sm"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         VIEW 3: ARCADE GAMES (Brainy Match + Timed Math Race + Math & Science Pops)
+         =================================================================== -->
+    <section id="view-arcade" class="hidden space-y-8">
+      <div>
+        <span class="text-xs font-extrabold uppercase tracking-wider bg-emerald-100 text-emerald-950 px-3 py-1 rounded-full">Arcade Zone • Brainy Match, Math Race & Math & Science Pops</span>
+        <h2 class="text-3xl sm:text-4xl font-bold text-indigo-900 hc-muted mt-1">🕹️ Sparky Arcade Games</h2>
+        <p class="text-sm sm:text-base text-slate-600 hc-muted">Match pairs in <strong>Brainy Match</strong>, race the timer in <strong>Math Race</strong>, and pop fun trivia bubbles in <strong>Math & Science Pops</strong>!</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+
+        <!-- ARCADE 1: BRAINY MEMORY MATCH -->
+        <div class="hc-card rounded-3xl bg-white border-4 border-purple-300 p-6 shadow-lg flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <h3 class="text-2xl font-bold text-purple-900 hc-muted">🃏 Brainy Match</h3>
+              <span class="text-xs font-extrabold bg-purple-100 text-purple-900 px-3 py-1 rounded-full">6 Pairs</span>
+            </div>
+            <p class="text-sm text-slate-600 hc-muted mb-4">
+              Flip two cards at a time to match all <strong>6 pairs</strong> in as few flips as possible!
+            </p>
+
+            <div class="bg-purple-950 text-white rounded-2xl px-4 py-2.5 mb-4 flex items-center justify-between font-display font-bold text-sm">
+              <div>Pairs Found: <span id="memoryPairsFound" class="text-emerald-400 text-lg">0 / 6</span></div>
+              <div>Flips: <span id="memoryFlips" class="text-amber-300 text-lg">0</span></div>
+            </div>
+
+            <div class="grid grid-cols-4 gap-2.5" id="memoryGrid"></div>
+            <div id="memoryWinBanner" class="hidden mt-4 p-3 rounded-2xl bg-emerald-100 border-2 border-emerald-400 text-emerald-950 font-bold text-sm text-center"></div>
+          </div>
+
+          <button onclick="initMemoryGame()" class="btn-chunky w-full py-3.5 rounded-2xl bg-purple-600 hover:bg-purple-500 text-white font-display font-bold text-lg border-2 border-purple-800">
+            🔀 Shuffle & New Board
+          </button>
+        </div>
+
+        <!-- ARCADE 2: TIMED MATH RACE -->
+        <div class="hc-card rounded-3xl bg-white border-4 border-emerald-400 p-6 shadow-lg flex flex-col justify-between space-y-4">
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-2xl font-bold text-emerald-900 hc-muted">🏁 Math Race</h3>
+              <div class="flex items-center gap-1.5">
+                <button onclick="setMathSpeed('chill')" id="speed-chill" class="math-speed-btn px-3 py-1 rounded-xl text-xs font-extrabold bg-emerald-600 text-white">🐢 Chill (45s)</button>
+                <button onclick="setMathSpeed('turbo')" id="speed-turbo" class="math-speed-btn px-3 py-1 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 border border-slate-300">⚡ Turbo (30s)</button>
+              </div>
+            </div>
+
+            <!-- Timer, Score & Streak HUD -->
+            <div class="grid grid-cols-3 gap-2.5 bg-slate-900 text-white rounded-2xl p-3.5 text-center font-display">
+              <div class="bg-white/10 rounded-xl p-2">
+                <div class="text-[10px] uppercase text-sky-300 font-bold">Time Left</div>
+                <div id="mathTimerDisplay" class="text-2xl font-bold text-amber-300">45s</div>
+              </div>
+              <div class="bg-white/10 rounded-xl p-2">
+                <div class="text-[10px] uppercase text-emerald-300 font-bold">Score</div>
+                <div id="mathScoreDisplay" class="text-2xl font-bold text-white">0</div>
+              </div>
+              <div class="bg-white/10 rounded-xl p-2">
+                <div class="text-[10px] uppercase text-pink-300 font-bold">Streak</div>
+                <div id="mathStreakDisplay" class="text-2xl font-bold text-pink-300">0 🔥</div>
+              </div>
+            </div>
+
+            <!-- Race Arena Box -->
+            <div class="bg-gradient-to-br from-indigo-950 via-emerald-950 to-slate-900 text-white rounded-3xl p-6 text-center border-4 border-emerald-400 space-y-4">
+              <div id="mathRaceQuestion" class="font-display font-bold text-3xl sm:text-4xl text-amber-300">
+                Ready to Race?
+              </div>
+              <div id="mathRaceStatus" class="text-xs sm:text-sm font-bold text-emerald-200">
+                Press Start Race and answer as many math questions as you can before time runs out!
+              </div>
+
+              <div id="mathRaceChoices" class="grid grid-cols-2 gap-3 pt-1"></div>
+            </div>
+          </div>
+
+          <button id="btnStartMathRace" onclick="startMathRace()" class="btn-chunky w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-display font-bold text-lg border-2 border-emerald-800">
+            🚀 Start Math Race!
+          </button>
+        </div>
+
+      </div>
+
+      <!-- ARCADE 3: MATH & SCIENCE POPS (Interactive Pop Bubbles & Trivia Cards) -->
+      <div class="hc-card rounded-3xl bg-white border-4 border-sky-400 p-6 sm:p-8 shadow-xl space-y-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b-2 border-sky-100 pb-4">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider bg-sky-100 text-sky-950 px-3 py-1 rounded-full">🧪➕ Math & Science Pops</span>
+            <h3 class="text-2xl sm:text-3xl font-bold text-sky-950 hc-muted mt-1">🫧 Pop & Solve Math & Science Trivia!</h3>
+            <p class="text-sm text-slate-600 hc-muted">Tap a pop bubble to burst it and answer a Math or Science pop challenge, then check out the cool fact!</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="setPopFilter('all')" id="popFilter-all" class="pop-filter-btn px-3.5 py-2 rounded-xl text-xs font-extrabold bg-sky-600 text-white border-2 border-sky-800">🌟 All Pops</button>
+            <button onclick="setPopFilter('math')" id="popFilter-math" class="pop-filter-btn px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-800 border-2 border-slate-300">➗ Math Pops</button>
+            <button onclick="setPopFilter('science')" id="popFilter-science" class="pop-filter-btn px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-800 border-2 border-slate-300">🔬 Science Pops</button>
+            <div class="bg-amber-100 text-amber-950 font-display font-bold text-sm px-4 py-2 rounded-xl border-2 border-amber-400">
+              Pops Score: <span id="popsScoreDisplay">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pop-It Bubble Tray (Tactile Bubbles that Burst on Click) -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-sky-800 hc-muted">🫧 Pop Bubbles (Tap each bubble to pop!)</span>
+            <button onclick="resetPopBubbles()" class="text-xs font-extrabold text-sky-700 underline">Refill Bubbles</button>
+          </div>
+          <div id="popBubbleTray" class="grid grid-cols-4 sm:grid-cols-8 gap-2.5"></div>
+        </div>
+
+        <!-- Active Math & Science Pop Card -->
+        <div class="bg-gradient-to-br from-sky-50 via-indigo-50 to-purple-50 hc-subcard rounded-3xl border-4 border-sky-300 p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span id="popCardBadge" class="px-3 py-1 rounded-full bg-sky-600 text-white text-xs font-extrabold uppercase">🔬 Science Pop</span>
+            <span id="popCardCounter" class="text-xs font-extrabold text-slate-600 hc-muted">Challenge 1</span>
+          </div>
+
+          <h4 id="popQuestionText" class="font-display font-bold text-xl sm:text-2xl text-slate-900"></h4>
+
+          <div id="popOptionsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+          <div id="popFeedbackBox" class="hidden rounded-2xl p-4 font-bold text-sm space-y-1"></div>
+
+          <div class="flex justify-end pt-1">
+            <button onclick="nextMathSciencePop()" class="btn-chunky px-5 py-2.5 rounded-2xl bg-sky-600 hover:bg-sky-500 text-white font-display font-bold text-sm sm:text-base border-2 border-sky-800">
+              Next Pop Challenge ➡️
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         VIEW 4: MEMORY CORNER (Word Scramble + Musical PathMemory Grid)
+         =================================================================== -->
+    <section id="view-memory" class="hidden space-y-8">
+      <div>
+        <span class="text-xs font-extrabold uppercase tracking-wider bg-pink-100 text-pink-950 px-3 py-1 rounded-full">Memory Corner • Word Scramble & Musical PathMemory</span>
+        <h2 class="text-3xl sm:text-4xl font-bold text-indigo-900 hc-muted mt-1">🧩 Sparky Memory Corner</h2>
+        <p class="text-sm sm:text-base text-slate-600 hc-muted">Unscramble mystery words or watch & listen to the musical <strong>PathMemory</strong> grid and tap it back in exact order!</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+
+        <!-- MEMORY GAME 1: WORD SCRAMBLE -->
+        <div class="hc-card rounded-3xl bg-white border-4 border-pink-400 p-6 shadow-lg flex flex-col justify-between space-y-4">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-2xl font-bold text-pink-900 hc-muted">🔤 Word Scramble</h3>
+              <span class="bg-pink-100 text-pink-950 font-display font-bold text-sm px-3 py-1 rounded-full">
+                Score: <span id="scrambleScore">0</span>
+              </span>
+            </div>
+
+            <div class="bg-gradient-to-r from-pink-500 to-purple-600 text-white rounded-3xl p-6 text-center border-4 border-pink-300 space-y-2">
+              <div id="scrambleCategory" class="inline-block bg-white/25 px-3 py-0.5 rounded-full text-xs font-extrabold uppercase">
+                Category: Space
+              </div>
+              <div id="scrambledWordBox" class="font-display font-bold text-3xl sm:text-4xl tracking-widest py-2 text-amber-200">
+                A L N E P T
+              </div>
+              <p id="scrambleHintBox" class="text-xs sm:text-sm font-semibold text-pink-50">
+                Clue: A big round world that orbits a star!
+              </p>
+            </div>
+
+            <form onsubmit="checkScrambledWord(event)" class="flex flex-col sm:flex-row gap-2.5">
+              <input id="scrambleInput" type="text" autocomplete="off" placeholder="Type your unscrambled word..."
+                class="flex-1 px-4 py-3 rounded-2xl border-2 border-slate-300 focus:border-pink-500 focus:outline-none font-bold text-slate-900 uppercase" />
+              <button type="submit" class="btn-chunky px-5 py-3 rounded-2xl bg-pink-600 hover:bg-pink-500 text-white font-display font-bold text-base border-2 border-pink-800">
+                Check Word
+              </button>
+            </form>
+
+            <div id="scrambleFeedback" class="min-h-[24px] text-sm font-bold text-center text-indigo-900 hc-muted"></div>
+          </div>
+
+          <button onclick="nextScrambleWord()" class="btn-chunky w-full py-3 rounded-2xl bg-purple-100 hover:bg-purple-200 text-purple-950 font-display font-bold text-base border-2 border-purple-300">
+            ⏭️ Next Scrambled Word
+          </button>
+        </div>
+
+        <!-- MEMORY GAME 2: PATHMEMORY (Musical Grid Sequence) -->
+        <div class="hc-card rounded-3xl bg-white border-4 border-indigo-400 p-6 shadow-lg flex flex-col justify-between space-y-4">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-2xl font-bold text-indigo-950 hc-muted">🎵 PathMemory</h3>
+              <span class="bg-indigo-100 text-indigo-950 font-display font-bold text-sm px-3 py-1 rounded-full">
+                Round: <span id="pathRoundDisplay">1</span> • Best: <span id="pathBestDisplay">0</span>
+              </span>
+            </div>
+
+            <div class="bg-slate-900 text-white rounded-2xl px-4 py-3 text-center border-2 border-indigo-400">
+              <div id="pathStatusText" class="font-display font-bold text-sm sm:text-base text-amber-300">
+                Press "Start PathMemory" to watch & hear the musical path!
+              </div>
+            </div>
+
+            <!-- 3x3 Musical Path Grid (9 Tiles with Distinct Musical Notes) -->
+            <div class="grid grid-cols-3 gap-3 max-w-xs mx-auto py-1" id="pathMemoryGrid">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <div class="flex gap-2.5">
+            <button onclick="replayPathSequence()" id="btnReplayPath" disabled
+              class="btn-chunky px-4 py-3.5 rounded-2xl bg-sky-100 hover:bg-sky-200 disabled:opacity-45 text-sky-950 font-display font-bold text-sm border-2 border-sky-300">
+              🔁 Hear Again
+            </button>
+            <button onclick="startPathMemoryGame()" id="btnStartPath"
+              class="btn-chunky flex-1 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-display font-bold text-lg border-2 border-indigo-800">
+              🎶 Start PathMemory
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         VIEW 5: QUIZ CORNER (Upload File OR Enter Any Topic to Generate Quiz)
+         =================================================================== -->
+    <section id="view-quiz" class="hidden space-y-6">
+      <div class="hc-card rounded-3xl bg-gradient-to-r from-purple-600 via-indigo-600 to-sky-600 text-white p-6 sm:p-8 shadow-xl border-4 border-purple-300">
+        <div class="inline-flex flex-wrap items-center gap-2 bg-white/20 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider mb-2">
+          <span>🎓 Quiz Corner</span>
+          <span>•</span>
+          <span>Topic Research OR File Upload</span>
+          <span>•</span>
+          <span>Up to 15 Questions</span>
+        </div>
+        <h2 class="text-3xl sm:text-4xl font-bold">Make Your Own Interactive Quiz!</h2>
+        <p class="text-sm sm:text-base text-purple-100 max-w-2xl mt-1">
+          Type <strong>any topic</strong> so Sparky researches it first and builds questions from what it finds, OR <strong>upload a study file</strong> (<code>.txt</code>, <code>.md</code>, <code>.csv</code>, <code>.json</code>, <code>.log</code>, or text) to read and generate a quiz—<strong>up to 15 questions maximum</strong>!
+        </p>
+
+        <!-- Shared Question Count Selector (Strictly Capped at 15) -->
+        <div class="mt-4 inline-flex flex-wrap items-center gap-3 bg-white/15 backdrop-blur px-4 py-2.5 rounded-2xl border border-white/30">
+          <label for="quizQuestionCount" class="text-xs sm:text-sm font-extrabold text-amber-200">
+            How many questions? (Max 15):
+          </label>
+          <select id="quizQuestionCount" onchange="clampQuizCount()"
+            class="px-3 py-1.5 rounded-xl bg-white text-slate-950 font-display font-bold text-sm border-2 border-amber-300 focus:outline-none">
+            <option value="5">5 Questions</option>
+            <option value="8">8 Questions</option>
+            <option value="10" selected>10 Questions</option>
+            <option value="12">12 Questions</option>
+            <option value="15">15 Questions (Max)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Quiz Builder Panel: Two Clear Choices -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- Option A: Type Any Topic (Researches First, Then Builds Quiz Up to 15) -->
+        <div class="hc-card rounded-3xl bg-white border-4 border-purple-300 p-6 shadow-md space-y-4">
+          <div class="flex items-center gap-2">
+            <span class="text-2xl bg-purple-100 w-10 h-10 rounded-xl flex items-center justify-center">🔍</span>
+            <h3 class="text-2xl font-bold text-purple-950 hc-muted">Choice 1: Research & Quiz a Topic</h3>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-600 hc-muted">
+            Sparky searches real web & encyclopedia knowledge for your topic and finds/builds real quiz questions (up to 15 questions):
+          </p>
+
+          <div class="flex flex-wrap gap-2">
+            <button onclick="document.getElementById('quizTopicInput').value='Solar System & Space'" class="px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-900 font-bold text-xs border border-purple-200">🚀 Solar System</button>
+            <button onclick="document.getElementById('quizTopicInput').value='Fun Multiplication & Fractions'" class="px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-900 font-bold text-xs border border-purple-200">➗ Math & Fractions</button>
+            <button onclick="document.getElementById('quizTopicInput').value='Animals & Habitats'" class="px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-900 font-bold text-xs border border-purple-200">🦁 Animals & Habitats</button>
+          </div>
+
+          <form onsubmit="generateQuizFromTopic(event)" class="space-y-3">
+            <input id="quizTopicInput" type="text" placeholder="Type a topic (e.g., Ocean Animals, Volcanoes, World Capitals)..."
+              class="w-full px-4 py-3 rounded-2xl border-2 border-slate-300 focus:border-purple-600 focus:outline-none font-bold text-slate-900" />
+            <button type="submit" id="btnGenTopicQuiz" class="btn-chunky w-full py-3.5 rounded-2xl bg-purple-600 hover:bg-purple-500 text-white font-display font-bold text-lg border-2 border-purple-800">
+              🔎 Research Topic & Make Quiz
+            </button>
+          </form>
+        </div>
+
+        <!-- Option B: Upload a File to Read & Make a Quiz (Up to 15) -->
+        <div class="hc-card rounded-3xl bg-white border-4 border-sky-300 p-6 shadow-md space-y-4">
+          <div class="flex items-center gap-2">
+            <span class="text-2xl bg-sky-100 w-10 h-10 rounded-xl flex items-center justify-center">📂</span>
+            <h3 class="text-2xl font-bold text-sky-950 hc-muted">Choice 2: Read Word, PDF, PPTX or Text File</h3>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-600 hc-muted">
+            Upload a <strong>Word (<code>.docx</code>)</strong>, <strong>PDF (<code>.pdf</code>)</strong>, <strong>PowerPoint (<code>.pptx</code>)</strong>, or text file (<code>.txt</code>, <code>.md</code>, <code>.csv</code>, <code>.json</code>) and Sparky reads it to make up to 15 questions!
+          </p>
+
+          <label class="block cursor-pointer rounded-2xl border-3 border-dashed border-sky-400 bg-sky-50 hc-subcard hover:bg-sky-100 p-5 text-center transition">
+            <input id="quizFileInput" type="file" accept=".docx,.pdf,.pptx,.txt,.md,.csv,.json,.log,.text,text/*" onchange="handleQuizFileSelected(event)" class="hidden" />
+            <div class="text-3xl mb-1">📄⬆️</div>
+            <div id="quizFileLabel" class="font-display font-bold text-sm sm:text-base text-sky-950">
+              Tap to Choose a Word, PDF, PPTX, or Text File
+            </div>
+            <div id="quizFilePreviewSnippet" class="text-xs text-slate-600 hc-muted mt-1 line-clamp-2">
+              Supports .docx, .pdf, .pptx, .txt, .md, .csv, .json
+            </div>
+          </label>
+
+          <button onclick="generateQuizFromUploadedFile()" id="btnGenFileQuiz" disabled
+            class="btn-chunky w-full py-3.5 rounded-2xl bg-sky-600 hover:bg-sky-500 disabled:opacity-45 text-white font-display font-bold text-lg border-2 border-sky-800">
+            📖 Read File & Make Quiz
+          </button>
+        </div>
+
+      </div>
+
+      <!-- 2-Step Research / File-Reading Status & Findings Card -->
+      <div id="quizResearchBox" class="hidden hc-card rounded-3xl bg-indigo-50 border-4 border-indigo-300 p-5 sm:p-6 shadow-md space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span id="quizStepBadge" class="px-3 py-1 rounded-full bg-indigo-600 text-white text-xs font-extrabold uppercase">
+            Step 1 of 2
+          </span>
+          <span id="quizResearchStatusText" class="font-bold text-sm text-indigo-950"></span>
+        </div>
+        <div id="quizFindingsPanel" class="hidden bg-white hc-subcard rounded-2xl p-4 border-2 border-indigo-200 space-y-2">
+          <div id="quizFindingsHeading" class="font-display font-bold text-base text-purple-900"></div>
+          <p id="quizFindingsSummary" class="text-xs sm:text-sm text-slate-700 hc-muted leading-relaxed"></p>
+          <ul id="quizFindingsList" class="list-disc pl-5 text-xs sm:text-sm text-slate-800 hc-muted space-y-1"></ul>
+        </div>
+      </div>
+
+      <!-- Interactive Quiz Player Card -->
+      <div id="quizPlayerCard" class="hidden hc-card rounded-3xl bg-white border-4 border-purple-400 p-6 sm:p-8 shadow-xl space-y-6 animate-pop">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-purple-100 pb-4">
+          <div>
+            <span id="quizSourceBadge" class="text-xs font-extrabold uppercase bg-purple-100 text-purple-900 px-3 py-1 rounded-full">Topic Quiz</span>
+            <h3 id="quizDeckTitle" class="text-2xl sm:text-3xl font-bold text-slate-900 hc-muted mt-1">Quiz Title</h3>
+          </div>
+          <div class="font-display font-bold text-base sm:text-lg bg-amber-100 text-amber-950 px-4 py-2 rounded-2xl border-2 border-amber-300">
+            Question <span id="quizQNum">1</span> / <span id="quizQTotal">4</span> • Score: <span id="quizLiveScore">0</span>
+          </div>
+        </div>
+
+        <div id="quizQuestionBody" class="space-y-4">
+          <h4 id="quizQuestionText" class="font-display font-bold text-xl sm:text-2xl text-indigo-950 hc-muted"></h4>
+          <div id="quizOptionsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+          <div id="quizAnswerFeedback" class="hidden rounded-2xl p-4 font-bold text-sm"></div>
+          <div class="flex justify-end">
+            <button id="btnNextQuizQ" onclick="advanceQuizQuestion()" class="hidden btn-chunky px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-display font-bold text-base border-2 border-indigo-800">
+              Next Question ➡️
+            </button>
+          </div>
+        </div>
+
+        <!-- Quiz Final Summary Screen -->
+        <div id="quizSummaryBox" class="hidden text-center py-6 space-y-4 bg-gradient-to-b from-purple-50 to-indigo-50 rounded-3xl border-2 border-purple-200 p-6">
+          <div class="text-5xl">🏆</div>
+          <h4 id="quizSummaryTitle" class="font-display font-bold text-3xl text-purple-950">Quiz Complete!</h4>
+          <p id="quizSummaryScore" class="text-lg font-extrabold text-indigo-800"></p>
+          <p id="quizSummaryMsg" class="text-sm text-slate-700 max-w-md mx-auto"></p>
+          <div class="flex flex-wrap justify-center gap-3 pt-2">
+            <button onclick="restartCurrentQuiz()" class="btn-chunky px-6 py-3 rounded-2xl bg-purple-600 hover:bg-purple-500 text-white font-display font-bold text-base border-2 border-purple-800">
+              🔄 Play This Quiz Again
+            </button>
+            <button onclick="resetQuizBuilder()" class="btn-chunky px-6 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-display font-bold text-base border-2 border-amber-600">
+              ✨ Make Another Quiz
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =====================================================================
+       FOOTER
+       ===================================================================== -->
+  <footer class="hc-nav bg-white border-t-4 border-indigo-200 py-5 px-4 mt-10">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600 hc-muted">
+      <div>
+        <strong class="text-indigo-700">Sparky Fun Zone</strong> • Ages 8–12 • Homework Buddy, Arcade Games, Memory Corner & Quiz Corner
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <span class="px-2.5 py-1 rounded-lg bg-slate-100 hc-subcard font-semibold">No Login Required</span>
+        <span class="px-2.5 py-1 rounded-lg bg-slate-100 hc-subcard font-semibold">Musical PathMemory</span>
+        <span class="px-2.5 py-1 rounded-lg bg-slate-100 hc-subcard font-semibold">Topic & File Quiz Maker</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- =====================================================================
+       MODAL: EXPLORER AVATAR & NICKNAME PICKER
+       ===================================================================== -->
+  <div id="avatarModal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="hc-card bg-white rounded-3xl border-4 border-indigo-400 max-w-md w-full p-6 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-2xl font-bold text-indigo-900 hc-muted">🧑‍🚀 Pick Your Explorer Buddy</h3>
+        <button onclick="closeModal('avatarModal')" class="w-9 h-9 rounded-xl bg-slate-200 font-bold text-slate-800">✕</button>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-600 hc-muted">
+        No login or real name needed! Just pick an avatar and a fun nickname.
+      </p>
+
+      <div>
+        <label class="block text-xs font-bold uppercase text-slate-500 mb-2">1. Choose Avatar</label>
+        <div class="grid grid-cols-5 gap-2">
+          <button onclick="selectAvatarEmoji('🦄')" class="av-btn text-3xl p-2 rounded-2xl bg-indigo-100 border-2 border-indigo-600">🦄</button>
+          <button onclick="selectAvatarEmoji('🚀')" class="av-btn text-3xl p-2 rounded-2xl bg-slate-100 border-2 border-transparent">🚀</button>
+          <button onclick="selectAvatarEmoji('👑')" class="av-btn text-3xl p-2 rounded-2xl bg-slate-100 border-2 border-transparent">👑</button>
+          <button onclick="selectAvatarEmoji('🤖')" class="av-btn text-3xl p-2 rounded-2xl bg-slate-100 border-2 border-transparent">🤖</button>
+          <button onclick="selectAvatarEmoji('🦊')" class="av-btn text-3xl p-2 rounded-2xl bg-slate-100 border-2 border-transparent">🦊</button>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold uppercase text-slate-500 mb-2">2. Fun Nickname</label>
+        <input id="nicknameInput" type="text" maxlength="18" value="Captain Nova"
+          class="w-full px-4 py-3 rounded-2xl border-2 border-slate-300 font-bold text-slate-900" />
+      </div>
+
+      <button onclick="saveExplorerProfile()" class="btn-chunky w-full py-3.5 rounded-2xl bg-indigo-600 text-white font-display font-bold text-lg border-2 border-indigo-800">
+        Save My Buddy! ✨
+      </button>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       JAVASCRIPT: AUDIO, HOMEWORK BUDDY, ARCADE, MEMORY & QUIZ CORNER
+       ===================================================================== -->
+  <script>
+    const GEMINI_API_KEY = ""; // Runtime-injected when available; smart fallbacks work offline too.
+    const GEMINI_MODEL = "gemini-3-flash-preview";
+
+    const appState = {
+      nickname: "Captain Nova",
+      avatar: "🦄",
+      highContrast: false,
+      ttsEnabled: false,
+      homework: {
+        activeSubject: "math",
+        currentPromptObj: null
+      }
+    };
+
+    // ---------------------------------------------------------------------
+    // 1. WEB AUDIO SOUND EFFECTS & MUSICAL NOTES
+    // ---------------------------------------------------------------------
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) audioCtx = new AudioContextClass();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq = 440, type = "sine", duration = 0.14) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      try {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function playMusicalNote(freq = 523.25, duration = 0.28) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      try {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        gain.gain.setValueAtTime(0.18, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function playSuccessChime() {
+      playMusicalNote(523.25, 0.14);
+      setTimeout(() => playMusicalNote(659.25, 0.14), 100);
+      setTimeout(() => playMusicalNote(783.99, 0.24), 200);
+    }
+
+    // ---------------------------------------------------------------------
+    // 2. TOAST, ACCESSIBILITY (WCAG 2.2 HIGH CONTRAST & TTS) & NAVIGATION
+    // ---------------------------------------------------------------------
+    let toastTimer = null;
+    function showToast(title, msg, icon = "🎉") {
+      const box = document.getElementById("toastBox");
+      document.getElementById("toastIcon").textContent = icon;
+      document.getElementById("toastTitle").textContent = title;
+      document.getElementById("toastMsg").textContent = msg;
+      box.classList.remove("translate-y-24", "opacity-0", "pointer-events-none");
+      box.classList.add("translate-y-0", "opacity-100");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.remove("translate-y-0", "opacity-100");
+        box.classList.add("translate-y-24", "opacity-0", "pointer-events-none");
+      }, 3200);
+    }
+
+    function toggleHighContrast() {
+      appState.highContrast = !appState.highContrast;
+      document.body.classList.toggle("high-contrast", appState.highContrast);
+      const btn = document.getElementById("btnContrast");
+      btn.setAttribute("aria-pressed", String(appState.highContrast));
+      playTone(appState.highContrast ? 620 : 420, "sine", 0.12);
+      showToast(
+        appState.highContrast ? "High Contrast ON" : "High Contrast OFF",
+        appState.highContrast ? "Extra-bold borders & dark contrast active!" : "Back to standard bright colors.",
+        "👁️"
+      );
+    }
+
+    function toggleTTS() {
+      appState.ttsEnabled = !appState.ttsEnabled;
+      const btn = document.getElementById("btnTTS");
+      const label = document.getElementById("ttsLabel");
+      btn.setAttribute("aria-pressed", String(appState.ttsEnabled));
+      label.textContent = appState.ttsEnabled ? "Read Aloud: ON" : "Read Aloud: OFF";
+      if (!appState.ttsEnabled && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+      playTone(appState.ttsEnabled ? 660 : 380, "sine", 0.12);
+      showToast(
+        appState.ttsEnabled ? "Read Aloud Enabled" : "Read Aloud Off",
+        appState.ttsEnabled ? "Sparky will speak hints & questions out loud." : "Voice reading turned off.",
+        "🔊"
+      );
+    }
+
+    function speakText(text) {
+      if (!("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.rate = 0.96;
+        utter.pitch = 1.1;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    const ALL_TABS = ["home", "homework", "arcade", "memory", "quiz"];
+    function switchTab(tabName) {
+      if (tabName !== "arcade" && typeof mathRaceInterval !== "undefined" && mathRaceInterval) {
+        clearInterval(mathRaceInterval);
+        mathRaceInterval = null;
+      }
+      ALL_TABS.forEach(t => {
+        const view = document.getElementById(`view-${t}`);
+        if (view) view.classList.toggle("hidden", t !== tabName);
+      });
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        const isActive = btn.dataset.tab === tabName;
+        btn.classList.toggle("ring-4", isActive);
+        btn.classList.toggle("ring-amber-300", isActive);
+      });
+      playTone(480, "triangle", 0.08);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // ---------------------------------------------------------------------
+    // 3. GEMINI API HELPER WITH SAFE FALLBACKS
+    // ---------------------------------------------------------------------
+    async function callGeminiStructured(systemInstruction, promptText, responseSchema, useSearch = false) {
+      if (!GEMINI_API_KEY) return null;
+      try {
+        const payload = {
+          system_instruction: { parts: [{ text: systemInstruction }] },
+          contents: [{ role: "user", parts: [{ text: promptText }] }],
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema,
+            temperature: 0.5
+          }
+        };
+        if (useSearch) {
+          payload.tools = [{ google_search: {} }];
+        }
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          }
+        );
+        if (!res.ok) return null;
+        const data = await res.json();
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        return JSON.parse(rawText);
+      } catch (err) {
+        return null;
+      }
+    }
+
+    // ---------------------------------------------------------------------
+    // 4. HOMEWORK BUDDY (ALL SUBJECTS, STEP-BY-STEP GUIDANCE & MINI-CHECK)
+    // ---------------------------------------------------------------------
+    const HOMEWORK_SUBJECTS = {
+      math: {
+        label: "Math",
+        icon: "➗",
+        badgeClass: "bg-amber-100 text-amber-950",
+        prompts: [
+          "How do I add fractions with different bottoms?",
+          "What is the area of a rectangle that is 6 cm by 4 cm?",
+          "How do I find 25% of 80?"
+        ],
+        fallback: q => ({
+          title: q,
+          steps: [
+            "Spot what numbers and units the problem gives you first.",
+            "Decide which operation (+, −, ×, ÷ or fraction/area rule) fits the clue words.",
+            "Calculate carefully and check if your answer makes sense in real life."
+          ],
+          hint: "Break big numbers into friendly tens and ones before combining them.",
+          checkQuestion: "Quick Check: If a pizza is cut into 8 equal slices and you eat 2 slices, what fraction is left?",
+          options: ["6/8 (or 3/4)", "2/8", "1/2"],
+          correctIdx: 0,
+          explain: "8 − 2 = 6 slices left out of 8, which is 6/8 (or 3/4)!"
+        })
+      },
+      science: {
+        label: "Science",
+        icon: "🔬",
+        badgeClass: "bg-emerald-100 text-emerald-950",
+        prompts: [
+          "Why do volcanoes erupt?",
+          "How do plants make food using sunlight?",
+          "Why do seasons change during the year?"
+        ],
+        fallback: q => ({
+          title: q,
+          steps: [
+            "Observe what happens at the start and what changes happen next.",
+            "Connect energy, heat, light, water, or forces to the change you see.",
+            "Say the cause-and-effect in your own simple words."
+          ],
+          hint: "Ask yourself: What energy or matter is moving from one place to another?",
+          checkQuestion: "Quick Check: Which part of a plant mostly captures sunlight to make food?",
+          options: ["The leaves", "The roots underground", "The seeds"],
+          correctIdx: 0,
+          explain: "Leaves contain chlorophyll that uses sunlight, water, and air to make food!"
+        })
+      },
+      english: {
+        label: "English",
+        icon: "📖",
+        badgeClass: "bg-sky-100 text-sky-950",
+        prompts: [
+          "What is the difference between a simile and a metaphor?",
+          "How do I find the main idea of a paragraph?",
+          "When do I use 'their', 'there', and 'they're'?"
+        ],
+        fallback: q => ({
+          title: q,
+          steps: [
+            "Read the sentence or paragraph slowly and look for clue words.",
+            "Test what the words mean in context instead of guessing.",
+            "Read your revised sentence aloud to check if it sounds clear."
+          ],
+          hint: "Similes often use 'like' or 'as' to compare two things.",
+          checkQuestion: "Quick Check: Which phrase is a simile?",
+          options: ["Brave as a lion", "The classroom was a zoo", "Time flies"],
+          correctIdx: 0,
+          explain: "'Brave as a lion' compares bravery to a lion using 'as'!"
+        })
+      },
+      history: {
+        label: "History & Geo",
+        icon: "🌍",
+        badgeClass: "bg-orange-100 text-orange-950",
+        prompts: [
+          "Why were ancient cities built near big rivers?",
+          "What is the difference between weather and climate?",
+          "How do maps use latitude and longitude?"
+        ],
+        fallback: q => ({
+          title: q,
+          steps: [
+            "Check the time period or place mentioned in your question.",
+            "Think about people's everyday needs like water, food, travel, or shelter.",
+            "Link the geography or event to how people lived and made choices."
+          ],
+          hint: "Rivers gave people drinking water, fertile soil, fish, and boat routes.",
+          checkQuestion: "Quick Check: What is 'climate' mostly about?",
+          options: ["Long-term weather patterns in a place", "Whether it is raining right now", "A single afternoon breeze"],
+          correctIdx: 0,
+          explain: "Climate describes typical weather patterns over many years, while weather is day-to-day!"
+        })
+      },
+      coding: {
+        label: "Coding & Logic",
+        icon: "💻",
+        badgeClass: "bg-indigo-100 text-indigo-950",
+        prompts: [
+          "What is a loop in coding and why is it useful?",
+          "How does an IF / ELSE rule work in a game?",
+          "What is a bug and how do we fix it?"
+        ],
+        fallback: q => ({
+          title: q,
+          steps: [
+            "Trace the instructions one line at a time from top to bottom.",
+            "Check what condition is true or false before a branch runs.",
+            "Test with a small example to spot any step out of order."
+          ],
+          hint: "A loop repeats actions so you don't have to write the same block ten times.",
+          checkQuestion: "Quick Check: If a game says 'IF score >= 10, unlock level 2', what happens at score 10?",
+          options: ["Level 2 unlocks", "The game restarts at 0", "Nothing happens"],
+          correctIdx: 0,
+          explain: "Because 10 is greater than or equal to 10, the IF condition is true and level 2 unlocks!"
+        })
+      },
+      art: {
+        label: "Art & Music",
+        icon: "🎨",
+        badgeClass: "bg-pink-100 text-pink-950",
+        prompts: [
+          "What are primary colors and how do they mix?",
+          "What does tempo mean in music?",
+          "How do warm and cool colors change a picture's mood?"
+        ],
+        fallback: q => ({
+          title: q,
+          steps: [
+            "Notice the basic building blocks—like colors, shapes, beat, or speed.",
+            "See how two elements contrast or blend together.",
+            "Describe the feeling or pattern you notice first."
+          ],
+          hint: "Red, yellow, and blue are the classic primary colors.",
+          checkQuestion: "Quick Check: In music, if the tempo speeds up from slow to fast, what changes?",
+          options: ["The speed of the beat", "The singer's age", "The instrument's wood"],
+          correctIdx: 0,
+          explain: "Tempo is how fast or slow the steady beat of music moves!"
+        })
+      }
+    };
+
+    function renderSubjectPills() {
+      const container = document.getElementById("subjectPills");
+      if (!container) return;
+      container.innerHTML = Object.entries(HOMEWORK_SUBJECTS).map(([key, subj]) => {
+        const active = appState.homework.activeSubject === key;
+        return `
+          <button type="button" onclick="selectHomeworkSubject('${key}')"
+            class="p-3 rounded-2xl border-2 font-display font-bold text-sm flex items-center justify-center gap-2 transition ${
+              active
+                ? "bg-indigo-600 text-white border-indigo-800 shadow-md scale-[1.02]"
+                : "bg-indigo-50 hover:bg-indigo-100 text-slate-900 border-indigo-200"
+            }">
+            <span class="text-lg">${subj.icon}</span>
+            <span>${subj.label}</span>
+          </button>
+        `;
+      }).join("");
+
+      const activeObj = HOMEWORK_SUBJECTS[appState.homework.activeSubject];
+      document.getElementById("selectedSubjectLabel").textContent = activeObj.label;
+      document.getElementById("subjectQuickPrompts").innerHTML = activeObj.prompts.map(p => `
+        <button type="button" onclick="useHomeworkPrompt('${p.replace(/'/g, "\\'")}')"
+          class="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-100 text-slate-800 font-bold text-xs border-2 border-indigo-200 transition text-left">
+          ${p}
+        </button>
+      `).join("");
+    }
+
+    function selectHomeworkSubject(subjKey) {
+      appState.homework.activeSubject = subjKey;
+      playTone(500, "sine", 0.08);
+      renderSubjectPills();
+    }
+
+    function useHomeworkPrompt(promptText) {
+      document.getElementById("homeworkInput").value = promptText;
+      runHomeworkBuddy(promptText);
+    }
+
+    function handleHomeworkSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById("homeworkInput");
+      const q = input.value.trim();
+      if (!q) {
+        showToast("Ask a Question", "Type a homework question or tap one of the quick prompts!", "📚");
+        return;
+      }
+      runHomeworkBuddy(q);
+    }
+
+    async function runHomeworkBuddy(questionText) {
+      const subjKey = appState.homework.activeSubject;
+      const subjMeta = HOMEWORK_SUBJECTS[subjKey];
+      showToast("Sparky is Thinking...", `Building step-by-step ${subjMeta.label} help!`, subjMeta.icon);
+
+      const aiRes = await callGeminiStructured(
+        `You are Sparky, a friendly step-by-step Homework Buddy for children aged 8-12 in ${subjMeta.label}. Do NOT just give a raw final answer without teaching; give 3 short kid-friendly steps, 1 helpful clue, and 1 quick practice check with 3 short options and correctIdx (0..2).`,
+        `Subject: ${subjMeta.label}\nHomework Question: ${questionText}`,
+        {
+          type: "OBJECT",
+          properties: {
+            title: { type: "STRING" },
+            steps: { type: "ARRAY", items: { type: "STRING" } },
+            hint: { type: "STRING" },
+            checkQuestion: { type: "STRING" },
+            options: { type: "ARRAY", items: { type: "STRING" } },
+            correctIdx: { type: "INTEGER" },
+            explain: { type: "STRING" }
+          },
+          required: ["title", "steps", "hint", "checkQuestion", "options", "correctIdx", "explain"]
+        }
+      );
+
+      const data = aiRes && Array.isArray(aiRes.steps) && aiRes.steps.length >= 3
+        ? aiRes
+        : subjMeta.fallback(questionText);
+
+      appState.homework.currentPromptObj = data;
+      renderHomeworkBuddyCard(subjMeta, data);
+    }
+
+    function renderHomeworkBuddyCard(subjMeta, data) {
+      const card = document.getElementById("homeworkTutorCard");
+      card.classList.remove("hidden");
+      document.getElementById("tutorSubjectIcon").textContent = subjMeta.icon;
+      const badge = document.getElementById("tutorSubjectBadge");
+      badge.className = `text-xs font-extrabold uppercase px-2.5 py-0.5 rounded-full ${subjMeta.badgeClass}`;
+      badge.textContent = `${subjMeta.label} Buddy`;
+      document.getElementById("tutorQuestionTitle").textContent = data.title;
+
+      document.getElementById("tutorStepsGrid").innerHTML = data.steps.slice(0, 3).map((step, idx) => `
+        <div class="bg-amber-50/80 hc-subcard rounded-2xl p-4 border-2 border-amber-200 space-y-1.5">
+          <div class="inline-block px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 font-display font-bold text-xs">
+            Step ${idx + 1}
+          </div>
+          <p class="text-sm font-bold text-slate-800 hc-muted leading-relaxed">${step}</p>
+        </div>
+      `).join("");
+
+      document.getElementById("tutorHintText").textContent = data.hint;
+      document.getElementById("tutorCheckQuestion").textContent = data.checkQuestion;
+
+      const fb = document.getElementById("tutorCheckFeedback");
+      fb.classList.add("hidden");
+
+      const opts = (data.options || []).slice(0, 3);
+      document.getElementById("tutorCheckOptions").innerHTML = opts.map((opt, idx) => `
+        <button type="button" onclick="checkHomeworkMiniQuiz(${idx})"
+          class="hw-check-btn btn-chunky p-3.5 rounded-2xl bg-white hover:bg-amber-100 text-slate-900 font-bold text-sm border-2 border-amber-400 text-left">
+          ${opt}
+        </button>
+      `).join("");
+
+      playSuccessChime();
+      if (appState.ttsEnabled) {
+        readTutorAloud();
+      }
+      card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function checkHomeworkMiniQuiz(idx) {
+      const data = appState.homework.currentPromptObj;
+      if (!data) return;
+      const fb = document.getElementById("tutorCheckFeedback");
+      fb.classList.remove("hidden");
+      document.querySelectorAll(".hw-check-btn").forEach(b => { b.disabled = true; });
+
+      if (idx === data.correctIdx) {
+        fb.className = "rounded-2xl p-4 font-bold text-sm bg-emerald-100 border-2 border-emerald-500 text-emerald-950";
+        fb.textContent = `🌟 Spot on! ${data.explain}`;
+        playMusicalNote(659.25, 0.22);
+      } else {
+        fb.className = "rounded-2xl p-4 font-bold text-sm bg-amber-100 border-2 border-amber-500 text-amber-950";
+        fb.textContent = `💡 Nice try! ${data.explain}`;
+        playTone(260, "sawtooth", 0.16);
+      }
+    }
+
+    function readTutorAloud() {
+      const data = appState.homework.currentPromptObj;
+      if (!data) return;
+      const script = `${data.title}. Step 1: ${data.steps[0]}. Step 2: ${data.steps[1]}. Step 3: ${data.steps[2]}. Clue: ${data.hint}. Quick check: ${data.checkQuestion}`;
+      speakText(script);
+      showToast("Reading Aloud", "Sparky is reading your homework steps!", "🔊");
+    }
+
+    // ---------------------------------------------------------------------
+    // 5. ARCADE GAME 1: BRAINY MEMORY MATCH (6 PAIRS)
+    // ---------------------------------------------------------------------
+    const MEMORY_ICONS = ["🚀", "🦖", "🎨", "🌈", "⚡", "🪐"];
+    let memoryCards = [];
+    let flippedIndices = [];
+    let matchedSet = new Set();
+    let memoryFlips = 0;
+    let memoryLocked = false;
+
+    function initMemoryGame() {
+      const deck = [...MEMORY_ICONS, ...MEMORY_ICONS]
+        .map((icon, idx) => ({ id: idx, icon }))
+        .sort(() => Math.random() - 0.5);
+      memoryCards = deck;
+      flippedIndices = [];
+      matchedSet = new Set();
+      memoryFlips = 0;
+      memoryLocked = false;
+      document.getElementById("memoryPairsFound").textContent = "0 / 6";
+      document.getElementById("memoryFlips").textContent = "0";
+      document.getElementById("memoryWinBanner").classList.add("hidden");
+      renderMemoryGrid();
+    }
+
+    function renderMemoryGrid() {
+      const grid = document.getElementById("memoryGrid");
+      grid.innerHTML = memoryCards.map((card, idx) => {
+        const isOpen = flippedIndices.includes(idx) || matchedSet.has(idx);
+        const isMatched = matchedSet.has(idx);
+        return `
+          <button type="button" onclick="flipMemoryCard(${idx})"
+            class="h-16 sm:h-20 rounded-2xl font-display font-bold text-2xl sm:text-3xl flex items-center justify-center border-3 transition transform ${
+              isMatched
+                ? "bg-emerald-200 border-emerald-500 text-slate-900 scale-95"
+                : isOpen
+                  ? "bg-amber-200 border-amber-500 text-slate-900"
+                  : "bg-purple-600 hover:bg-purple-500 border-purple-800 text-white btn-chunky"
+            }">
+            ${isOpen ? card.icon : "?"}
+          </button>
+        `;
+      }).join("");
+    }
+
+    function flipMemoryCard(idx) {
+      if (memoryLocked || flippedIndices.includes(idx) || matchedSet.has(idx)) return;
+      playTone(520 + idx * 25, "sine", 0.09);
+      flippedIndices.push(idx);
+      renderMemoryGrid();
+
+      if (flippedIndices.length === 2) {
+        memoryFlips++;
+        document.getElementById("memoryFlips").textContent = String(memoryFlips);
+        const [first, second] = flippedIndices;
+        if (memoryCards[first].icon === memoryCards[second].icon) {
+          matchedSet.add(first);
+          matchedSet.add(second);
+          flippedIndices = [];
+          document.getElementById("memoryPairsFound").textContent = `${matchedSet.size / 2} / 6`;
+          playMusicalNote(659.25, 0.16);
+          if (matchedSet.size === memoryCards.length) {
+            const banner = document.getElementById("memoryWinBanner");
+            banner.classList.remove("hidden");
+            banner.textContent = `🎉 You matched all 6 pairs in ${memoryFlips} flips!`;
+            playSuccessChime();
+          }
+          renderMemoryGrid();
+        } else {
+          memoryLocked = true;
+          setTimeout(() => {
+            flippedIndices = [];
+            memoryLocked = false;
+            renderMemoryGrid();
+          }, 700);
+        }
+      }
+    }
+
+    // ---------------------------------------------------------------------
+    // 6. ARCADE GAME 2: TIMED MATH RACE
+    // ---------------------------------------------------------------------
+    let mathSpeedMode = "chill";
+    let mathTimeLeft = 45;
+    let mathScore = 0;
+    let mathStreak = 0;
+    let mathRaceActive = false;
+    let mathRaceInterval = null;
+    let currentMathAnswer = null;
+
+    function setMathSpeed(mode) {
+      mathSpeedMode = mode;
+      mathTimeLeft = mode === "turbo" ? 30 : 45;
+      document.getElementById("mathTimerDisplay").textContent = `${mathTimeLeft}s`;
+      document.querySelectorAll(".math-speed-btn").forEach(btn => {
+        const active = btn.id === `speed-${mode}`;
+        btn.className = active
+          ? "math-speed-btn px-3 py-1 rounded-xl text-xs font-extrabold bg-emerald-600 text-white"
+          : "math-speed-btn px-3 py-1 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 border border-slate-300";
+      });
+      playTone(mode === "turbo" ? 680 : 480, "sine", 0.08);
+    }
+
+    function startMathRace() {
+      if (mathRaceInterval) clearInterval(mathRaceInterval);
+      mathTimeLeft = mathSpeedMode === "turbo" ? 30 : 45;
+      mathScore = 0;
+      mathStreak = 0;
+      mathRaceActive = true;
+
+      document.getElementById("mathTimerDisplay").textContent = `${mathTimeLeft}s`;
+      document.getElementById("mathScoreDisplay").textContent = "0";
+      document.getElementById("mathStreakDisplay").textContent = "0 🔥";
+      document.getElementById("mathRaceStatus").textContent = "Go! Tap the right answer fast!";
+      document.getElementById("btnStartMathRace").disabled = true;
+
+      nextMathRaceProblem();
+      playSuccessChime();
+
+      mathRaceInterval = setInterval(() => {
+        mathTimeLeft--;
+        document.getElementById("mathTimerDisplay").textContent = `${mathTimeLeft}s`;
+        if (mathTimeLeft <= 0) {
+          clearInterval(mathRaceInterval);
+          mathRaceInterval = null;
+          mathRaceActive = false;
+          document.getElementById("btnStartMathRace").disabled = false;
+          document.getElementById("mathRaceQuestion").textContent = "🏁 Time's Up!";
+          document.getElementById("mathRaceStatus").textContent = `Final Score: ${mathScore} points! Tap Start Math Race to play again!`;
+          document.getElementById("mathRaceChoices").innerHTML = "";
+          playTone(300, "triangle", 0.25);
+        }
+      }, 1000);
+    }
+
+    function nextMathRaceProblem() {
+      if (!mathRaceActive) return;
+      const ops = ["+", "-", "×"];
+      const op = ops[Math.floor(Math.random() * ops.length)];
+      let a, b, ans;
+
+      if (op === "+") {
+        a = Math.floor(Math.random() * 25) + 5;
+        b = Math.floor(Math.random() * 25) + 4;
+        ans = a + b;
+      } else if (op === "-") {
+        a = Math.floor(Math.random() * 25) + 15;
+        b = Math.floor(Math.random() * 14) + 1;
+        ans = a - b;
+      } else {
+        a = Math.floor(Math.random() * 10) + 2;
+        b = Math.floor(Math.random() * 10) + 2;
+        ans = a * b;
+      }
+
+      currentMathAnswer = ans;
+      document.getElementById("mathRaceQuestion").textContent = `${a} ${op} ${b} = ?`;
+
+      const choices = new Set([ans]);
+      while (choices.size < 4) {
+        const offset = Math.floor(Math.random() * 9) - 4;
+        const candidate = ans + (offset === 0 ? 3 : offset);
+        if (candidate >= 0) choices.add(candidate);
+      }
+
+      const shuffled = [...choices].sort(() => Math.random() - 0.5);
+      document.getElementById("mathRaceChoices").innerHTML = shuffled.map(val => `
+        <button type="button" onclick="answerMathRace(${val})"
+          class="btn-chunky py-3.5 px-4 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-display font-bold text-2xl border-2 border-emerald-700">
+          ${val}
+        </button>
+      `).join("");
+    }
+
+    function answerMathRace(val) {
+      if (!mathRaceActive) return;
+      if (val === currentMathAnswer) {
+        mathStreak++;
+        const bonus = 10 + Math.min(mathStreak * 2, 10);
+        mathScore += bonus;
+        document.getElementById("mathScoreDisplay").textContent = String(mathScore);
+        document.getElementById("mathStreakDisplay").textContent = `${mathStreak} 🔥`;
+        document.getElementById("mathRaceStatus").textContent = `✅ +${bonus} points! Streak: ${mathStreak}`;
+        playMusicalNote(587.33 + Math.min(mathStreak * 30, 240), 0.14);
+        nextMathRaceProblem();
+      } else {
+        mathStreak = 0;
+        document.getElementById("mathStreakDisplay").textContent = "0 🔥";
+        document.getElementById("mathRaceStatus").textContent = `❌ Oops! ${currentMathAnswer} was right — keep going!`;
+        playTone(210, "sawtooth", 0.16);
+        nextMathRaceProblem();
+      }
+    }
+
+    // ---------------------------------------------------------------------
+    // 7. ARCADE GAME 3: MATH & SCIENCE POPS (BUBBLE POPPER + TRIVIA)
+    // ---------------------------------------------------------------------
+    const MATH_SCIENCE_POPS = [
+      { type: "science", q: "Which planet in our solar system is famous for its big bright rings?", options: ["Saturn", "Mars", "Mercury", "Pluto"], correctIdx: 0, fact: "Saturn has stunning rings made of billions of ice and rock pieces!" },
+      { type: "math", q: "What is 3/4 of 20?", options: ["15", "10", "12", "16"], correctIdx: 0, fact: "1/4 of 20 is 5, so 3/4 of 20 is 3 × 5 = 15!" },
+      { type: "science", q: "Which state of matter has a definite shape and volume?", options: ["Solid", "Gas", "Steam", "Air"], correctIdx: 0, fact: "Particles in a solid are packed closely together so it keeps its shape!" },
+      { type: "math", q: "What comes next in the pattern: 3, 6, 12, 24, ___?", options: ["48", "30", "36", "50"], correctIdx: 0, fact: "Each number doubles (×2): 24 × 2 = 48!" },
+      { type: "science", q: "Which force pulls objects toward the Earth?", options: ["Gravity", "Friction", "Magnetism", "Wind"], correctIdx: 0, fact: "Gravity keeps planets in orbit and keeps your feet on the ground!" },
+      { type: "math", q: "A square has a side length of 7 cm. What is its perimeter?", options: ["28 cm", "49 cm", "14 cm", "21 cm"], correctIdx: 0, fact: "A square has 4 equal sides: 4 × 7 cm = 28 cm!" }
+    ];
+
+    let popFilter = "all";
+    let popIndex = 0;
+    let popsScore = 0;
+    let popAnswered = false;
+    let poppedBubbles = Array(8).fill(false);
+
+    function setPopFilter(filter) {
+      popFilter = filter;
+      popIndex = 0;
+      document.querySelectorAll(".pop-filter-btn").forEach(btn => {
+        const active = btn.id === `popFilter-${filter}`;
+        btn.className = active
+          ? "pop-filter-btn px-3.5 py-2 rounded-xl text-xs font-extrabold bg-sky-600 text-white border-2 border-sky-800"
+          : "pop-filter-btn px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-800 border-2 border-slate-300";
+      });
+      playTone(520, "sine", 0.08);
+      renderMathSciencePop();
+    }
+
+    function resetPopBubbles() {
+      poppedBubbles = Array(8).fill(false);
+      playMusicalNote(523.25, 0.14);
+      renderPopBubbles();
+    }
+
+    function renderPopBubbles() {
+      const tray = document.getElementById("popBubbleTray");
+      if (!tray) return;
+      tray.innerHTML = poppedBubbles.map((isPopped, idx) => `
+        <button type="button" onclick="burstPopBubble(${idx})" aria-label="Pop bubble ${idx + 1}"
+          class="h-12 rounded-2xl font-display font-bold text-sm flex items-center justify-center border-3 transition ${
+            isPopped
+              ? "bg-slate-200 border-slate-300 text-slate-500 scale-95"
+              : "bg-gradient-to-br from-sky-400 to-indigo-500 hover:from-sky-300 hover:to-indigo-400 border-indigo-700 text-white btn-chunky"
+          }">
+          ${isPopped ? "💥" : "🫧"}
+        </button>
+      `).join("");
+    }
+
+    function burstPopBubble(idx) {
+      if (!poppedBubbles[idx]) {
+        poppedBubbles[idx] = true;
+        playMusicalNote(440 + idx * 55, 0.13);
+        renderPopBubbles();
+        if (poppedBubbles.every(Boolean)) {
+          nextMathSciencePop();
+        }
+      } else {
+        playTone(300, "sine", 0.06);
+      }
+    }
+
+    function getFilteredPops() {
+      if (popFilter === "all") return MATH_SCIENCE_POPS;
+      return MATH_SCIENCE_POPS.filter(item => item.type === popFilter);
+    }
+
+    function renderMathSciencePop() {
+      const list = getFilteredPops();
+      if (!list.length) return;
+      const current = list[popIndex % list.length];
+      popAnswered = false;
+
+      const isSci = current.type === "science";
+      const badge = document.getElementById("popCardBadge");
+      badge.className = isSci
+        ? "px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-extrabold uppercase"
+        : "px-3 py-1 rounded-full bg-indigo-600 text-white text-xs font-extrabold uppercase";
+      badge.textContent = isSci ? "🔬 Science Pop" : "➗ Math Pop";
+      document.getElementById("popCardCounter").textContent = `Challenge ${(popIndex % list.length) + 1} of ${list.length}`;
+      document.getElementById("popQuestionText").textContent = current.q;
+
+      const fb = document.getElementById("popFeedbackBox");
+      fb.classList.add("hidden");
+
+      document.getElementById("popOptionsGrid").innerHTML = current.options.map((opt, idx) => `
+        <button type="button" onclick="answerMathSciencePop(${idx})"
+          class="pop-opt-btn btn-chunky p-3.5 rounded-2xl bg-white hover:bg-sky-100 text-slate-900 font-bold text-sm sm:text-base border-2 border-sky-300 text-left">
+          ${opt}
+        </button>
+      `).join("");
+    }
+
+    function answerMathSciencePop(idx) {
+      if (popAnswered) return;
+      popAnswered = true;
+      const list = getFilteredPops();
+      const current = list[popIndex % list.length];
+      const fb = document.getElementById("popFeedbackBox");
+      fb.classList.remove("hidden");
+
+      document.querySelectorAll(".pop-opt-btn").forEach((btn, i) => {
+        btn.disabled = true;
+        if (i === current.correctIdx) {
+          btn.classList.replace("bg-white", "bg-emerald-200");
+          btn.classList.replace("border-sky-300", "border-emerald-600");
+        } else if (i === idx) {
+          btn.classList.replace("bg-white", "bg-rose-200");
+          btn.classList.replace("border-sky-300", "border-rose-500");
+        }
+      });
+
+      if (idx === current.correctIdx) {
+        popsScore += 15;
+        document.getElementById("popsScoreDisplay").textContent = String(popsScore);
+        fb.className = "rounded-2xl p-4 font-bold text-sm bg-emerald-100 border-2 border-emerald-500 text-emerald-950";
+        fb.textContent = `🎉 Popped! +15 points! ${current.fact}`;
+        playMusicalNote(698.46, 0.2);
+      } else {
+        fb.className = "rounded-2xl p-4 font-bold text-sm bg-amber-100 border-2 border-amber-500 text-amber-950";
+        fb.textContent = `💡 Good try! Answer: "${current.options[current.correctIdx]}". ${current.fact}`;
+        playTone(230, "sawtooth", 0.16);
+      }
+    }
+
+    function nextMathSciencePop() {
+      const list = getFilteredPops();
+      popIndex = (popIndex + 1) % list.length;
+      if (poppedBubbles.every(Boolean)) {
+        poppedBubbles = Array(8).fill(false);
+        renderPopBubbles();
+      }
+      playTone(540, "triangle", 0.09);
+      renderMathSciencePop();
+    }
+
+    // ---------------------------------------------------------------------
+    // 8. MEMORY CORNER GAME 1: WORD SCRAMBLE
+    // ---------------------------------------------------------------------
+    const SCRAMBLE_BANK = [
+      { word: "PLANET", category: "Space", clue: "A big round world that orbits a star!" },
+      { word: "VOLCANO", category: "Earth Science", clue: "A mountain that can erupt with lava and ash!" },
+      { word: "FRACTION", category: "Math", clue: "Part of a whole, like 1/2 or 3/4!" },
+      { word: "MAGNET", category: "Physics", clue: "Pulls iron and steel toward it!" },
+      { word: "HABITAT", category: "Nature", clue: "The natural home where an animal or plant lives!" },
+      { word: "ROBOT", category: "Tech", clue: "A smart machine built to sense, move, or help!" }
+    ];
+
+    let scrambleIdx = -1;
+    let scrambleScore = 0;
+    let scrambleSolvedCurrent = false;
+
+    function scrambleLetters(word) {
+      const arr = word.split("");
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      const joined = arr.join(" ");
+      return joined.replace(/\s+/g, "") === word ? scrambleLetters(word) : joined;
+    }
+
+    function nextScrambleWord() {
+      scrambleIdx = (scrambleIdx + 1) % SCRAMBLE_BANK.length;
+      scrambleSolvedCurrent = false;
+      const item = SCRAMBLE_BANK[scrambleIdx];
+      document.getElementById("scrambleCategory").textContent = `Category: ${item.category}`;
+      document.getElementById("scrambledWordBox").textContent = scrambleLetters(item.word);
+      document.getElementById("scrambleHintBox").textContent = `Clue: ${item.clue}`;
+      const input = document.getElementById("scrambleInput");
+      input.value = "";
+      input.disabled = false;
+      document.getElementById("scrambleFeedback").textContent = "";
+      playTone(470, "sine", 0.08);
+    }
+
+    function checkScrambledWord(e) {
+      e.preventDefault();
+      if (scrambleSolvedCurrent) return;
+      const item = SCRAMBLE_BANK[scrambleIdx];
+      const guess = document.getElementById("scrambleInput").value.trim().toUpperCase();
+      const fb = document.getElementById("scrambleFeedback");
+
+      if (!guess) {
+        fb.textContent = "Type a word first!";
+        return;
+      }
+      if (guess === item.word) {
+        scrambleSolvedCurrent = true;
+        scrambleScore += 20;
+        document.getElementById("scrambleScore").textContent = String(scrambleScore);
+        document.getElementById("scrambleInput").disabled = true;
+        fb.textContent = `🎉 Awesome! "${item.word}" is right (+20 points)!`;
+        playSuccessChime();
+      } else {
+        fb.textContent = `💡 Not quite "${guess}" — check the clue and try again!`;
+        playTone(230, "sawtooth", 0.15);
+      }
+    }
+
+    // ---------------------------------------------------------------------
+    // 9. MEMORY CORNER GAME 2: PATHMEMORY (MUSICAL GRID SEQUENCE)
+    // ---------------------------------------------------------------------
+    const PATH_NOTES = [
+      { note: "C5", freq: 523.25, color: "from-rose-400 to-rose-600" },
+      { note: "D5", freq: 587.33, color: "from-orange-400 to-orange-600" },
+      { note: "E5", freq: 659.25, color: "from-amber-400 to-amber-500" },
+      { note: "F5", freq: 698.46, color: "from-emerald-400 to-emerald-600" },
+      { note: "G5", freq: 783.99, color: "from-teal-400 to-teal-600" },
+      { note: "A5", freq: 880.00, color: "from-sky-400 to-sky-600" },
+      { note: "B5", freq: 987.77, color: "from-indigo-400 to-indigo-600" },
+      { note: "C6", freq: 1046.50, color: "from-purple-400 to-purple-600" },
+      { note: "D6", freq: 1174.66, color: "from-pink-400 to-pink-600" }
+    ];
+
+    let pathSequence = [];
+    let pathPlayerPos = 0;
+    let pathRound = 1;
+    let pathBest = 0;
+    let pathAcceptingInput = false;
+    let litTileIndex = null;
+
+    function renderPathMemoryGrid() {
+      const grid = document.getElementById("pathMemoryGrid");
+      if (!grid) return;
+      grid.innerHTML = PATH_NOTES.map((tile, idx) => {
+        const isLit = litTileIndex === idx;
+        return `
+          <button type="button" onclick="handlePathTileTap(${idx})"
+            class="h-20 sm:h-24 rounded-2xl bg-gradient-to-br ${tile.color} text-white font-display font-bold flex flex-col items-center justify-center border-3 transition ${
+              isLit
+                ? "ring-4 ring-amber-300 scale-105 brightness-125 border-white path-lit"
+                : "border-slate-900/20 btn-chunky"
+            }">
+            <span class="text-lg">🎵</span>
+            <span class="text-xs opacity-90">${tile.note}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function flashPathTile(idx, duration = 360) {
+      litTileIndex = idx;
+      renderPathMemoryGrid();
+      playMusicalNote(PATH_NOTES[idx].freq, duration / 1000);
+      setTimeout(() => {
+        if (litTileIndex === idx) {
+          litTileIndex = null;
+          renderPathMemoryGrid();
+        }
+      }, duration);
+    }
+
+    function playPathSequence(seq) {
+      pathAcceptingInput = false;
+      document.getElementById("btnReplayPath").disabled = true;
+      document.getElementById("pathStatusText").textContent = `👀 Watch & listen to Round ${pathRound} (${seq.length} notes)...`;
+
+      seq.forEach((tileIdx, step) => {
+        setTimeout(() => {
+          flashPathTile(tileIdx, 360);
+        }, step * 580 + 200);
+      });
+
+      setTimeout(() => {
+        pathPlayerPos = 0;
+        pathAcceptingInput = true;
+        document.getElementById("btnReplayPath").disabled = false;
+        document.getElementById("pathStatusText").textContent = `🎶 Your turn! Tap ${seq.length} tiles in order!`;
+      }, seq.length * 580 + 350);
+    }
+
+    function startPathMemoryGame() {
+      pathRound = 1;
+      pathSequence = [Math.floor(Math.random() * 9)];
+      document.getElementById("pathRoundDisplay").textContent = String(pathRound);
+      playPathSequence(pathSequence);
+    }
+
+    function replayPathSequence() {
+      if (!pathSequence.length) return;
+      playPathSequence(pathSequence);
+    }
+
+    function handlePathTileTap(idx) {
+      flashPathTile(idx, 220);
+      if (!pathAcceptingInput || !pathSequence.length) return;
+
+      if (pathSequence[pathPlayerPos] === idx) {
+        pathPlayerPos++;
+        if (pathPlayerPos === pathSequence.length) {
+          pathAcceptingInput = false;
+          if (pathRound > pathBest) {
+            pathBest = pathRound;
+            document.getElementById("pathBestDisplay").textContent = String(pathBest);
+          }
+          document.getElementById("pathStatusText").textContent = `🎉 Round ${pathRound} complete! Get ready for Round ${pathRound + 1}...`;
+          playSuccessChime();
+          pathRound++;
+          document.getElementById("pathRoundDisplay").textContent = String(pathRound);
+          pathSequence.push(Math.floor(Math.random() * 9));
+          setTimeout(() => playPathSequence(pathSequence), 950);
+        }
+      } else {
+        pathAcceptingInput = false;
+        document.getElementById("pathStatusText").textContent = `🎵 Oops! That was note ${pathPlayerPos + 1}. You reached Round ${pathRound}! Tap Start PathMemory to try again.`;
+        playTone(200, "sawtooth", 0.25);
+      }
+    }
+
+    // ---------------------------------------------------------------------
+    // 10. QUIZ CORNER (WEB TOPIC RESEARCH + QUESTION SEARCH + DOCX/PDF/PPTX)
+    // ---------------------------------------------------------------------
+    const MAX_QUIZ_QUESTIONS = 15;
+    let uploadedFileText = "";
+    let uploadedFileName = "";
+    let activeQuizDeck = null;
+    let quizIndex = 0;
+    let quizScore = 0;
+    let quizAnswered = false;
+
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
+
+    function clampQuizCount() {
+      const selectEl = document.getElementById("quizQuestionCount");
+      let val = parseInt(selectEl.value, 10);
+      if (Number.isNaN(val) || val < 1) val = 10;
+      if (val > MAX_QUIZ_QUESTIONS) val = MAX_QUIZ_QUESTIONS;
+      selectEl.value = String(val);
+      return val;
+    }
+
+    // Extract plain text from .docx, .pdf, .pptx, or plain text files in the browser
+    async function extractTextFromFile(file) {
+      const lowerName = (file.name || "").toLowerCase();
+
+      if (lowerName.endsWith(".pdf") && window.pdfjsLib) {
+        const arrayBuffer = await file.arrayBuffer();
+        const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        const pageTexts = [];
+        for (let p = 1; p <= pdf.numPages; p++) {
+          const page = await pdf.getPage(p);
+          const content = await page.getTextContent();
+          const line = content.items.map(item => item.str).join(" ").trim();
+          if (line) pageTexts.push(line);
+        }
+        return pageTexts.join("\n");
+      }
+
+      if (lowerName.endsWith(".docx") && window.mammoth) {
+        const arrayBuffer = await file.arrayBuffer();
+        const result = await window.mammoth.extractRawText({ arrayBuffer });
+        return (result?.value || "").trim();
+      }
+
+      if (lowerName.endsWith(".pptx") && window.JSZip) {
+        const arrayBuffer = await file.arrayBuffer();
+        const zip = await window.JSZip.loadAsync(arrayBuffer);
+        const slideFiles = Object.keys(zip.files)
+          .filter(name => /^ppt\/slides\/slide\d+\.xml$/i.test(name))
+          .sort((a, b) => {
+            const numA = parseInt(a.match(/\d+/)?.[0] || "0", 10);
+            const numB = parseInt(b.match(/\d+/)?.[0] || "0", 10);
+            return numA - numB;
+          });
+
+        const slidesText = [];
+        for (const slidePath of slideFiles) {
+          const xmlStr = await zip.files[slidePath].async("string");
+          const parser = new DOMParser();
+          const xmlDoc = parser.parseFromString(xmlStr, "application/xml");
+          const tNodes = [...xmlDoc.getElementsByTagNameNS("*", "t")];
+          const slideLine = tNodes.map(n => n.textContent || "").join(" ").replace(/\s+/g, " ").trim();
+          if (slideLine) slidesText.push(slideLine);
+        }
+        return slidesText.join("\n");
+      }
+
+      return await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = evt => resolve(String(evt.target?.result || "").trim());
+        reader.onerror = () => reject(new Error("Could not read file"));
+        reader.readAsText(file);
+      });
+    }
+
+    async function handleQuizFileSelected(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      uploadedFileName = file.name;
+      uploadedFileText = "";
+      document.getElementById("btnGenFileQuiz").disabled = true;
+      document.getElementById("quizFileLabel").textContent = `⏳ Reading ${file.name}...`;
+      document.getElementById("quizFilePreviewSnippet").textContent = "Extracting text from document...";
+
+      try {
+        uploadedFileText = await extractTextFromFile(file);
+        if (!uploadedFileText) {
+          document.getElementById("quizFileLabel").textContent = `📄 Selected: ${file.name}`;
+          document.getElementById("quizFilePreviewSnippet").textContent = "No readable text found inside this file.";
+          showToast("Empty or Scanned File", "Try a Word, PDF, PPTX, or text file that contains readable text.", "⚠️");
+          return;
+        }
+        document.getElementById("quizFileLabel").textContent = `📄 Ready: ${file.name}`;
+        document.getElementById("quizFilePreviewSnippet").textContent =
+          uploadedFileText.slice(0, 160) + (uploadedFileText.length > 160 ? "..." : "");
+        document.getElementById("btnGenFileQuiz").disabled = false;
+        playTone(540, "sine", 0.09);
+      } catch (err) {
+        document.getElementById("quizFileLabel").textContent = `📄 Error reading ${file.name}`;
+        document.getElementById("quizFilePreviewSnippet").textContent = "Please try another .docx, .pdf, .pptx, or .txt file.";
+        showToast("File Read Issue", "Couldn't read that file—try another format or text file.", "⚠️");
+      }
+    }
+
+    // Search live web/encyclopedia knowledge (Wikipedia API + DuckDuckGo Instant Answer API) for real facts & questions
+    async function searchWebForTopicQuestions(topic) {
+      const facts = [];
+      const foundQuestions = [];
+      let summary = "";
+
+      try {
+        const searchUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(topic + " facts trivia questions")}&srlimit=6&format=json&origin=*`;
+        const searchRes = await fetch(searchUrl);
+        if (searchRes.ok) {
+          const searchJson = await searchRes.json();
+          const hits = searchJson?.query?.search || [];
+          for (const hit of hits) {
+            const cleanSnippet = (hit.snippet || "")
+              .replace(/<[^>]+>/g, " ")
+              .replace(/&quot;/g, '"')
+              .replace(/&#039;/g, "'")
+              .replace(/&amp;/g, "&")
+              .replace(/\s+/g, " ")
+              .trim();
+            if (cleanSnippet.length > 25) {
+              facts.push(`${hit.title}: ${cleanSnippet}`);
+            }
+          }
+        }
+      } catch (e) {}
+
+      try {
+        const sumUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(topic)}`;
+        const sumRes = await fetch(sumUrl);
+        if (sumRes.ok) {
+          const sumJson = await sumRes.json();
+          if (sumJson?.extract) {
+            summary = sumJson.extract;
+            const sentences = sumJson.extract
+              .split(/(?<=[.!?])\s+/)
+              .map(s => s.trim())
+              .filter(s => s.length > 20);
+            facts.unshift(...sentences.slice(0, 4));
+          }
+        }
+      } catch (e) {}
+
+      try {
+        const ddgUrl = `https://api.duckduckgo.com/?q=${encodeURIComponent(topic + " quiz questions")}&format=json&no_html=1&skip_disambig=1`;
+        const ddgRes = await fetch(ddgUrl);
+        if (ddgRes.ok) {
+          const ddgJson = await ddgRes.json();
+          if (ddgJson?.AbstractText && !summary) {
+            summary = ddgJson.AbstractText;
+          }
+          for (const rel of (ddgJson?.RelatedTopics || []).slice(0, 6)) {
+            if (rel?.Text) {
+              facts.push(rel.Text);
+            }
+          }
+        }
+      } catch (e) {}
+
+      // Extract any question sentences or factual claims found in live search results to anchor real topic questions
+      for (const line of facts) {
+        const qMatches = line.match(/[^.!?]*\?/g);
+        if (qMatches) {
+          qMatches.forEach(qm => {
+            const cleanQ = qm.trim();
+            if (cleanQ.length > 15) foundQuestions.push(cleanQ);
+          });
+        }
+      }
+
+      const uniqueFacts = [...new Set(facts)].slice(0, 8);
+      if (!summary && uniqueFacts.length > 0) {
+        summary = uniqueFacts[0];
+      }
+
+      return {
+        summary,
+        keyFacts: uniqueFacts,
+        foundQuestions: [...new Set(foundQuestions)].slice(0, 10)
+      };
+    }
+
+    function buildResearchedTopicFallback(topic, count, webResearch) {
+      const cappedCount = Math.min(Math.max(count, 1), MAX_QUIZ_QUESTIONS);
+      const facts = (webResearch?.keyFacts && webResearch.keyFacts.length > 0)
+        ? webResearch.keyFacts
+        : [
+            `${topic} has distinct characteristics, real examples, and key concepts studied in school and science.`,
+            `Looking closely at how things work in ${topic} helps answer factual and how-it-works questions.`
+          ];
+
+      const questions = [];
+      for (let i = 0; i < cappedCount; i++) {
+        const fact = facts[i % facts.length];
+        const otherFact = facts[(i + 1) % facts.length] || `An unrelated detail outside ${topic}`;
+        const promptQuestion = webResearch?.foundQuestions?.[i]
+          ? `${webResearch.foundQuestions[i]} (${topic})`
+          : `Which statement is supported by web research on "${topic}"? (Fact ${i + 1})`;
+
+        questions.push({
+          q: promptQuestion,
+          options: [
+            fact.slice(0, 115),
+            `False statement: ${topic} has no connection to ${otherFact.slice(0, 65)}`,
+            "It only happens inside video games",
+            "Nobody has ever observed or studied it"
+          ],
+          correctIdx: 0,
+          why: `Researched detail for ${topic}: ${fact.slice(0, 130)}`
+        });
+      }
+
+      return {
+        summary: webResearch?.summary || `Web research gathered facts and study points on "${topic}" for ages 8–12.`,
+        keyFacts: facts.slice(0, 5),
+        deck: {
+          title: `${topic} Quiz (${cappedCount} Questions)`,
+          sourceLabel: `Web-Researched Topic: ${topic}`,
+          questions
+        }
+      };
+    }
+
+    function buildFileQuizFallback(fileName, rawText, count) {
+      const cappedCount = Math.min(Math.max(count, 1), MAX_QUIZ_QUESTIONS);
+
+      // Normalize whitespace and split into readable sentences/lines from the document
+      const normalized = rawText.replace(/\s+/g, " ").trim();
+      const rawSegments = rawText
+        .split(/\r?\n|[.!?]+(?=\s|$)/)
+        .map(s => s.replace(/\s+/g, " ").trim())
+        .filter(s => s.length >= 18);
+
+      const uniqueSegments = [...new Set(rawSegments)];
+
+      // Extract factual statements: definitions ("is/are/means/refers to"), actions/causes ("because/causes/helps/produces"), or numbers/facts
+      const factStatements = uniqueSegments.filter(seg =>
+        /\b(is|are|was|were|means|refers to|called|known as|because|causes|helps|creates|produces|contains|uses|found in|happens when)\b/i.test(seg) ||
+        /\d+/.test(seg)
+      );
+
+      const candidateFacts = (factStatements.length >= 3 ? factStatements : uniqueSegments).slice(0, 30);
+
+      // Extract key subject words/phrases (capitalized terms, technical words, or 5+ letter words) for fill-in-the-blank & matching questions
+      const stopWords = new Set([
+        "about", "above", "after", "again", "against", "which", "where", "there", "their", "these",
+        "those", "could", "would", "should", "through", "during", "before", "between", "under",
+        "while", "being", "having", "doing", "other", "another", "every", "first", "second", "third"
+      ]);
+
+      const allWords = normalized
+        .replace(/[^a-zA-Z0-9\s-]/g, " ")
+        .split(/\s+/)
+        .map(w => w.trim())
+        .filter(w => w.length >= 5 && !stopWords.has(w.toLowerCase()));
+
+      const wordFreq = new Map();
+      for (const w of allWords) {
+        const key = w.toLowerCase();
+        wordFreq.set(key, (wordFreq.get(key) || 0) + 1);
+      }
+
+      // Rank terms that are meaningful and appear in at least one sentence
+      const rankedTerms = [...new Set(allWords)].sort((a, b) => {
+        const scoreA = (wordFreq.get(a.toLowerCase()) || 1) + (/[A-Z]/.test(a[0]) ? 2 : 0) + (a.length >= 7 ? 1 : 0);
+        const scoreB = (wordFreq.get(b.toLowerCase()) || 1) + (/[A-Z]/.test(b[0]) ? 2 : 0) + (b.length >= 7 ? 1 : 0);
+        return scoreB - scoreA;
+      });
+
+      const factsSummaryList = candidateFacts.slice(0, 5);
+      if (!factsSummaryList.length) {
+        factsSummaryList.push(`Scanned "${fileName}" (${normalized.length} characters) to build document questions.`);
+      }
+
+      const generatedQuestions = [];
+      const usedKeys = new Set();
+
+      // 1. Build fill-in-the-blank & fact questions directly from scanned document sentences
+      for (let i = 0; i < candidateFacts.length && generatedQuestions.length < cappedCount; i++) {
+        const fact = candidateFacts[i];
+        const wordsInFact = fact
+          .replace(/[^a-zA-Z0-9\s-]/g, " ")
+          .split(/\s+/)
+          .filter(w => w.length >= 5 && !stopWords.has(w.toLowerCase()));
+
+        // Pick a strong target word/number from this specific sentence
+        const targetWord =
+          wordsInFact.find(w => /\d+/.test(w)) ||
+          wordsInFact.sort((a, b) => b.length - a.length)[0];
+
+        if (targetWord) {
+          const distractors = rankedTerms
+            .filter(t => t.toLowerCase() !== targetWord.toLowerCase() && !fact.toLowerCase().includes(t.toLowerCase()))
+            .slice(0, 3);
+
+          const fallbackPool = ["Energy", "Process", "System", "Habitat", "Pattern", "Result", "Structure", "Method"];
+          while (distractors.length < 3) {
+            const pick = fallbackPool.find(fb => fb.toLowerCase() !== targetWord.toLowerCase() && !distractors.includes(fb)) || `Option ${distractors.length + 1}`;
+            distractors.push(pick);
+          }
+
+          const maskedSentence = fact.replace(new RegExp(`\\b${targetWord.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i"), "_____");
+          if (maskedSentence !== fact && !usedKeys.has(maskedSentence)) {
+            usedKeys.add(maskedSentence);
+            const options = [targetWord, ...distractors.slice(0, 3)].sort(() => Math.random() - 0.5);
+            generatedQuestions.push({
+              q: `From "${fileName}": Complete this scanned line — "${maskedSentence.slice(0, 140)}"`,
+              options,
+              correctIdx: options.indexOf(targetWord),
+              why: `In "${fileName}", the scanned sentence reads: "${fact.slice(0, 160)}"`
+            });
+          }
+        }
+
+        if (generatedQuestions.length >= cappedCount) break;
+
+        // Also create a true/accurate-statement question from the scanned sentence
+        const otherFact = candidateFacts[(i + 1) % candidateFacts.length];
+        if (otherFact && otherFact !== fact) {
+          const qKey = `truefact:${fact.slice(0, 80)}`;
+          if (!usedKeys.has(qKey)) {
+            usedKeys.add(qKey);
+            const options = [
+              fact.slice(0, 115),
+              `Not stated in "${fileName}": ${fact.slice(0, 55)} happens underwater only`,
+              `Opposite of "${fileName}": ${otherFact.slice(0, 65)} never occurs`,
+              "This document has no facts or details"
+            ].sort(() => Math.random() - 0.5);
+
+            const correctText = fact.slice(0, 115);
+            generatedQuestions.push({
+              q: `According to your scanned document "${fileName}", which statement is TRUE?`,
+              options,
+              correctIdx: options.indexOf(correctText),
+              why: `Scanned directly from "${fileName}": "${fact.slice(0, 160)}"`
+            });
+          }
+        }
+      }
+
+      // 2. If the document is short and we still need more questions up to desiredCount, build term-context questions from scanned text
+      let termCursor = 0;
+      while (generatedQuestions.length < cappedCount && rankedTerms.length > 0) {
+        const term = rankedTerms[termCursor % rankedTerms.length];
+        termCursor++;
+        const matchingSentence = uniqueSegments.find(s => s.toLowerCase().includes(term.toLowerCase())) || normalized.slice(0, 140);
+        const qKey = `term:${term.toLowerCase()}:${generatedQuestions.length}`;
+        if (usedKeys.has(qKey)) {
+          if (termCursor > rankedTerms.length * 2) break;
+          continue;
+        }
+        usedKeys.add(qKey);
+
+        const distractors = rankedTerms
+          .filter(t => t.toLowerCase() !== term.toLowerCase())
+          .slice(0, 3);
+        while (distractors.length < 3) {
+          distractors.push(`Detail ${distractors.length + 1}`);
+        }
+
+        const options = [term, ...distractors.slice(0, 3)].sort(() => Math.random() - 0.5);
+        generatedQuestions.push({
+          q: `Scanning "${fileName}": Which key word appears in "${matchingSentence.slice(0, 115)}"?`,
+          options,
+          correctIdx: options.indexOf(term),
+          why: `Found in "${fileName}" inside: "${matchingSentence.slice(0, 150)}"`
+        });
+      }
+
+      return {
+        summary: `Sparky scanned "${fileName}" (${normalized.length} characters, ${uniqueSegments.length} text sections) and extracted ${generatedQuestions.length} questions directly from the document (max 15).`,
+        keyFacts: factsSummaryList.map(line => line.slice(0, 150)),
+        deck: {
+          title: `${fileName} Quiz (${generatedQuestions.length} Questions)`,
+          sourceLabel: `Scanned File: ${fileName}`,
+          questions: generatedQuestions.slice(0, cappedCount)
+        }
+      };
+    }
+
+    function showResearchStep(stepLabel, statusText, findings = null) {
+      const box = document.getElementById("quizResearchBox");
+      box.classList.remove("hidden");
+      document.getElementById("quizStepBadge").textContent = stepLabel;
+      document.getElementById("quizResearchStatusText").textContent = statusText;
+
+      const panel = document.getElementById("quizFindingsPanel");
+      if (findings) {
+        panel.classList.remove("hidden");
+        document.getElementById("quizFindingsHeading").textContent = findings.heading;
+        document.getElementById("quizFindingsSummary").textContent = findings.summary;
+        document.getElementById("quizFindingsList").innerHTML = (findings.bullets || [])
+          .map(b => `<li>${b}</li>`)
+          .join("");
+      } else {
+        panel.classList.add("hidden");
+      }
+    }
+
+    async function generateQuizFromTopic(e) {
+      e.preventDefault();
+      const topic = document.getElementById("quizTopicInput").value.trim();
+      if (!topic) {
+        showToast("Type a Topic First", "Enter any fun topic like Space, Fractions, or Dinosaurs!", "🔍");
+        return;
+      }
+
+      const desiredCount = clampQuizCount();
+      const snippet = uploadedFileText.slice(0, 6000);
+
+      showResearchStep(
+        "Step 1 of 2: Scanning Uploaded File",
+        `Scanning "${uploadedFileName}" for key facts, definitions, and details...`
+      );
+
+      const fileBundle = buildFileQuizFallback(uploadedFileName, uploadedFileText, desiredCount);
+
+      showResearchStep(
+        `Step 2 of 2: Setting ${fileBundle.deck.questions.length} Questions from Scanned File (Max 15)`,
+        `Building ${fileBundle.deck.questions.length} questions directly from what was scanned in "${uploadedFileName}"...`,
+        {
+          heading: `📖 Scanned Highlights from "${uploadedFileName}"`,
+          summary: fileBundle.summary,
+          bullets: fileBundle.keyFacts
+        }
+      );
+
+      const aiQuiz = await callGeminiStructured(
+        `Carefully scan the student's uploaded document and write genuine multiple-choice quiz questions for ages 8-12 directly from facts, definitions, causes, and details inside the document. Every question and explanation must come from the document text. Return AT MOST ${desiredCount} questions (strict maximum ${MAX_QUIZ_QUESTIONS}). Each question must have q, 4 options, correctIdx (0..3), and a short 'why' citing the document.`,
+        `File Name: ${uploadedFileName}\nScanned Document Text:\n${snippet}\n\nCreate ${desiredCount} questions (strictly <= 15) from this document.`,
+        {
+          type: "OBJECT",
+          properties: {
+            title: { type: "STRING" },
+            questions: {
+              type: "ARRAY",
+              items: {
+                type: "OBJECT",
+                properties: {
+                  q: { type: "STRING" },
+                  options: { type: "ARRAY", items: { type: "STRING" } },
+                  correctIdx: { type: "INTEGER" },
+                  why: { type: "STRING" }
+                },
+                required: ["q", "options", "correctIdx", "why"]
+              }
+            }
+          },
+          required: ["title", "questions"]
+        }
+      );
+
+      let finalQuestions = fileBundle.deck.questions;
+      if (aiQuiz && Array.isArray(aiQuiz.questions) && aiQuiz.questions.length > 0) {
+        finalQuestions = aiQuiz.questions.slice(0, desiredCount).slice(0, MAX_QUIZ_QUESTIONS);
+      }
+
+      document.getElementById("quizResearchStatusText").textContent =
+        `✅ Ready! Scanned "${uploadedFileName}" and set ${finalQuestions.length} questions (max 15).`;
+
+      startQuizDeck({
+        title: aiQuiz?.title || `${uploadedFileName} Quiz`,
+        sourceLabel: `Scanned File: ${uploadedFileName} • ${finalQuestions.length}/${MAX_QUIZ_QUESTIONS} Qs`,
+        questions: finalQuestions
+      });
+    }
+
+    async function generateQuizFromUploadedFile() {
+      if (!uploadedFileText) {
+        showToast("No File Chosen", "Please pick a text/study file first!", "📂");
+        return;
+      }
+
+      const desiredCount = clampQuizCount();
+      const snippet = uploadedFileText.slice(0, 3500);
+
+      showResearchStep(
+        "Step 1 of 2: Reading Uploaded File",
+        `Reading "${uploadedFileName}" and extracting key study points...`
+      );
+
+      const fileBundle = buildFileQuizFallback(uploadedFileName, uploadedFileText, desiredCount);
+
+      showResearchStep(
+        `Step 2 of 2: Building ${desiredCount}-Question Quiz from File (Max 15)`,
+        `Generating up to ${desiredCount} questions directly from "${uploadedFileName}"...`,
+        {
+          heading: `📖 Read Summary from "${uploadedFileName}"`,
+          summary: fileBundle.summary,
+          bullets: fileBundle.keyFacts.map(line => line.slice(0, 140))
+        }
+      );
+
+      const aiQuiz = await callGeminiStructured(
+        `You read a student's uploaded file and create fun, accurate multiple-choice quiz questions for ages 8-12 based strictly on its content. Return AT MOST ${desiredCount} questions (strict maximum ${MAX_QUIZ_QUESTIONS}). Each question must have 4 options, correctIdx (0..3), and a short 'why' explanation.`,
+        `File Name: ${uploadedFileName}\nFile Content:\n${snippet}\n\nGenerate ${desiredCount} questions (strictly <= 15) from this file.`,
+        {
+          type: "OBJECT",
+          properties: {
+            title: { type: "STRING" },
+            questions: {
+              type: "ARRAY",
+              items: {
+                type: "OBJECT",
+                properties: {
+                  q: { type: "STRING" },
+                  options: { type: "ARRAY", items: { type: "STRING" } },
+                  correctIdx: { type: "INTEGER" },
+                  why: { type: "STRING" }
+                },
+                required: ["q", "options", "correctIdx", "why"]
+              }
+            }
+          },
+          required: ["title", "questions"]
+        }
+      );
+
+      let finalQuestions = fileBundle.deck.questions;
+      if (aiQuiz && Array.isArray(aiQuiz.questions) && aiQuiz.questions.length > 0) {
+        finalQuestions = aiQuiz.questions.slice(0, desiredCount).slice(0, MAX_QUIZ_QUESTIONS);
+      }
+
+      document.getElementById("quizResearchStatusText").textContent =
+        `✅ Ready! Read "${uploadedFileName}" and built ${finalQuestions.length} questions (max 15).`;
+
+      startQuizDeck({
+        title: aiQuiz?.title || `${uploadedFileName} Quiz`,
+        sourceLabel: `File: ${uploadedFileName} • ${finalQuestions.length}/${MAX_QUIZ_QUESTIONS} Qs`,
+        questions: finalQuestions
+      });
+    }
+
+    function startQuizDeck(deck) {
+      const cappedQuestions = (deck.questions || []).slice(0, MAX_QUIZ_QUESTIONS);
+      activeQuizDeck = { ...deck, questions: cappedQuestions };
+      quizIndex = 0;
+      quizScore = 0;
+      quizAnswered = false;
+
+      document.getElementById("quizPlayerCard").classList.remove("hidden");
+      document.getElementById("quizSummaryBox").classList.add("hidden");
+      document.getElementById("quizQuestionBody").classList.remove("hidden");
+      document.getElementById("quizSourceBadge").textContent = deck.sourceLabel;
+      document.getElementById("quizDeckTitle").textContent = deck.title;
+      document.getElementById("quizQTotal").textContent = deck.questions.length;
+
+      renderQuizQuestion();
+      playSuccessChime();
+      document.getElementById("quizPlayerCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function renderQuizQuestion() {
+      quizAnswered = false;
+      const item = activeQuizDeck.questions[quizIndex];
+      document.getElementById("quizQNum").textContent = quizIndex + 1;
+      document.getElementById("quizLiveScore").textContent = quizScore;
+      document.getElementById("quizQuestionText").textContent = item.q;
+      document.getElementById("quizAnswerFeedback").classList.add("hidden");
+      document.getElementById("btnNextQuizQ").classList.add("hidden");
+
+      document.getElementById("quizOptionsGrid").innerHTML = item.options.map((opt, idx) => `
+        <button onclick="selectQuizOption(${idx})"
+          class="quiz-opt-btn btn-chunky p-4 rounded-2xl bg-purple-50 hover:bg-purple-100 text-slate-900 font-bold text-sm sm:text-base border-2 border-purple-300 text-left flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-full bg-purple-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0">
+            ${["A", "B", "C", "D"][idx] || idx + 1}
+          </span>
+          <span>${opt}</span>
+        </button>
+      `).join("");
+
+      if (appState.ttsEnabled) {
+        speakText(`Question ${quizIndex + 1}: ${item.q}`);
+      }
+    }
+
+    function selectQuizOption(idx) {
+      if (quizAnswered) return;
+      quizAnswered = true;
+      const item = activeQuizDeck.questions[quizIndex];
+      const fb = document.getElementById("quizAnswerFeedback");
+      fb.classList.remove("hidden");
+
+      document.querySelectorAll(".quiz-opt-btn").forEach((btn, i) => {
+        btn.disabled = true;
+        if (i === item.correctIdx) {
+          btn.classList.replace("bg-purple-50", "bg-emerald-200");
+          btn.classList.replace("border-purple-300", "border-emerald-600");
+        } else if (i === idx) {
+          btn.classList.replace("bg-purple-50", "bg-rose-200");
+          btn.classList.replace("border-purple-300", "border-rose-500");
+        }
+      });
+
+      if (idx === item.correctIdx) {
+        quizScore++;
+        document.getElementById("quizLiveScore").textContent = quizScore;
+        fb.className = "rounded-2xl p-4 font-bold text-sm bg-emerald-100 border-2 border-emerald-500 text-emerald-950";
+        fb.textContent = `🎉 Correct! ${item.why}`;
+        playMusicalNote(659.25, 0.2);
+      } else {
+        fb.className = "rounded-2xl p-4 font-bold text-sm bg-amber-100 border-2 border-amber-500 text-amber-950";
+        fb.textContent = `💡 Good try! The right answer was "${item.options[item.correctIdx]}". ${item.why}`;
+        playTone(240, "sawtooth", 0.18);
+      }
+
+      document.getElementById("btnNextQuizQ").classList.remove("hidden");
+    }
+
+    function advanceQuizQuestion() {
+      quizIndex++;
+      if (quizIndex < activeQuizDeck.questions.length) {
+        renderQuizQuestion();
+      } else {
+        showQuizSummary();
+      }
+    }
+
+    function showQuizSummary() {
+      document.getElementById("quizQuestionBody").classList.add("hidden");
+      const summary = document.getElementById("quizSummaryBox");
+      summary.classList.remove("hidden");
+      const total = activeQuizDeck.questions.length;
+      document.getElementById("quizSummaryTitle").textContent = `Awesome Finish, ${appState.nickname}!`;
+      document.getElementById("quizSummaryScore").textContent = `You scored ${quizScore} out of ${total}!`;
+      document.getElementById("quizSummaryMsg").textContent =
+        quizScore === total
+          ? "Perfect score! You mastered every single question!"
+          : "Great job practicing! Replay this quiz or make a brand new one from any topic or file.";
+      playSuccessChime();
+    }
+
+    function restartCurrentQuiz() {
+      if (activeQuizDeck) startQuizDeck(activeQuizDeck);
+    }
+
+    function resetQuizBuilder() {
+      document.getElementById("quizPlayerCard").classList.add("hidden");
+      document.getElementById("quizTopicInput").focus();
+    }
+
+    // ---------------------------------------------------------------------
+    // 11. EXPLORER BUDDY MODAL
+    // ---------------------------------------------------------------------
+    let tempAvatar = appState.avatar;
+    function openAvatarModal() {
+      tempAvatar = appState.avatar;
+      document.getElementById("nicknameInput").value = appState.nickname;
+      document.getElementById("avatarModal").classList.remove("hidden");
+    }
+    function selectAvatarEmoji(emoji) {
+      tempAvatar = emoji;
+      playTone(550, "sine", 0.08);
+      document.querySelectorAll(".av-btn").forEach(btn => {
+        const active = btn.textContent.trim() === emoji;
+        btn.classList.toggle("bg-indigo-100", active);
+        btn.classList.toggle("border-indigo-600", active);
+        btn.classList.toggle("bg-slate-100", !active);
+        btn.classList.toggle("border-transparent", !active);
+      });
+    }
+    function saveExplorerProfile() {
+      const cleanName = document.getElementById("nicknameInput").value.trim() || "Captain Nova";
+      appState.nickname = cleanName;
+      appState.avatar = tempAvatar;
+      document.getElementById("navNickname").textContent = cleanName;
+      document.getElementById("heroNickname").textContent = cleanName;
+      document.getElementById("navAvatarEmoji").textContent = tempAvatar;
+      closeModal("avatarModal");
+      playSuccessChime();
+      showToast("Explorer Buddy Updated!", `Ready for fun, ${cleanName}!`, tempAvatar);
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
+    }
+
+    // ---------------------------------------------------------------------
+    // 12. INITIALIZE ON LOAD
+    // ---------------------------------------------------------------------
+    window.onload = function () {
+      renderSubjectPills();
+      initMemoryGame();
+      setMathSpeed("chill");
+      renderPopBubbles();
+      renderMathSciencePop();
+      scrambleIdx = -1;
+      nextScrambleWord();
+      renderPathMemoryGrid();
+    };
+  </script>
+</body>
+</html>
